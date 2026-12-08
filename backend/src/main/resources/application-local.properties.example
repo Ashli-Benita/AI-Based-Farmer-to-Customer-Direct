@@ -4,3 +4,6 @@
 
 spring.datasource.username=root
 spring.datasource.password=YOUR_MYSQL_ROOT_PASSWORD
+
+# Optional: override JWT signing secret locally (at least 32 characters for HS256)
+# farmlink.jwt.secret=your-own-long-random-secret-key-at-least-32-chars

@@ -1,0 +1,64 @@
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+
+/**
+ * Performs a JSON request against the Spring Boot REST API and extracts `ApiResponse.data`.
+ * Throws a readable Error message if the HTTP request fails or `success === false`.
+ */
+export async function apiRequest(path, { method = 'GET', body, token } = {}) {
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+
+  const storedToken = token ?? localStorage.getItem('farmlink_token');
+  if (storedToken) {
+    headers.Authorization = `Bearer ${storedToken}`;
+  }
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error(
+      'Cannot reach the FarmLink backend at http://localhost:8080. Please check that Spring Boot is running.'
+    );
+  }
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok || (payload && payload.success === false)) {
+    const fieldDetails =
+      payload?.data && typeof payload.data === 'object'
+        ? Object.values(payload.data).join(', ')
+        : '';
+    const message =
+      [payload?.message, fieldDetails].filter(Boolean).join(': ') ||
+      `Request failed with status ${response.status}`;
+    const err = new Error(message);
+    err.status = response.status;
+    throw err;
+  }
+
+  return payload?.data ?? payload;
+}
+
+export const authApi = {
+  register: (data) => apiRequest('/auth/register', { method: 'POST', body: data }),
+  login: (data) => apiRequest('/auth/login', { method: 'POST', body: data }),
+  me: (token) => apiRequest('/auth/me', { token }),
+};
+
+export const dashboardApi = {
+  getFarmerSummary: () => apiRequest('/dashboard/farmer'),
+  getAssistantSummary: () => apiRequest('/dashboard/assistant'),
+  getBuyerSummary: () => apiRequest('/dashboard/buyer'),
+  getAdminSummary: () => apiRequest('/dashboard/admin'),
+};
