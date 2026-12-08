@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, HelpCircle, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, HelpCircle, PackageX, Sparkles } from 'lucide-react';
 
 const STATUS_STYLES = {
   VERIFIED: {
@@ -20,6 +20,26 @@ const STATUS_STYLES = {
     label: 'Demo Data',
     classes: 'bg-sky-50 text-sky-800 border-sky-200',
     Icon: Sparkles,
+  },
+  AVAILABLE: {
+    label: 'Available',
+    classes: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    Icon: CheckCircle2,
+  },
+  LOW_STOCK: {
+    label: 'Low Stock',
+    classes: 'bg-amber-50 text-amber-800 border-amber-200',
+    Icon: AlertTriangle,
+  },
+  SOLD_OUT: {
+    label: 'Sold Out',
+    classes: 'bg-rose-50 text-rose-800 border-rose-200',
+    Icon: PackageX,
+  },
+  INACTIVE: {
+    label: 'Inactive',
+    classes: 'bg-slate-100 text-slate-600 border-slate-200',
+    Icon: HelpCircle,
   },
 };
 

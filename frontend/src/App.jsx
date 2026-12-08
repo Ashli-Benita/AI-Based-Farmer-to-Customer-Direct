@@ -5,8 +5,11 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import AuthPage from './pages/AuthPage';
+import FarmerDashboardPage from './pages/FarmerDashboardPage';
 import HomePage from './pages/HomePage';
+import MarketplacePage from './pages/MarketplacePage';
 import PhasePlaceholderPage from './pages/PhasePlaceholderPage';
+import ProductDetailsPage from './pages/ProductDetailsPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
 
 export default function App() {
@@ -22,12 +25,12 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/login" element={<AuthPage />} />
 
-                {/* Role-Based Protected Dashboards (Phase 4) */}
+                {/* Role-Based Protected Dashboards (Phase 4 & Phase 5) */}
                 <Route
                   path="/farmer/dashboard"
                   element={
                     <ProtectedRoute allowedRoles={['FARMER']}>
-                      <RoleDashboardPage roleEndpoint="farmer" />
+                      <FarmerDashboardPage />
                     </ProtectedRoute>
                   }
                 />
@@ -56,17 +59,9 @@ export default function App() {
                   }
                 />
 
-                {/* Upcoming Modules */}
-                <Route
-                  path="/marketplace"
-                  element={
-                    <PhasePlaceholderPage
-                      title="Consumer & Retailer Marketplace"
-                      phase="Phase 5 & Phase 11"
-                      summary="Browse live verified farm listings from MySQL, filter by commodity and district, inspect product details, and place direct orders."
-                    />
-                  }
-                />
+                {/* Live Marketplace & Product Details (Phase 5) */}
+                <Route path="/marketplace" element={<MarketplacePage />} />
+                <Route path="/products/:id" element={<ProductDetailsPage />} />
                 <Route
                   path="/voice-assistant"
                   element={

@@ -1,0 +1,574 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Edit3,
+  ExternalLink,
+  Mic,
+  Plus,
+  ShieldCheck,
+  Sprout,
+  Trash2,
+} from 'lucide-react';
+import StatusBadge from '../components/StatusBadge';
+import { useAuth } from '../context/authStore';
+import { categoryApi, dashboardApi, productApi } from '../services/api';
+
+const QUICK_CROPS = [
+  { nameEn: 'Country Tomato', nameTa: 'நாட்டுத் தக்காளி', variety: 'Nattu Thakkali', unit: 'kg' },
+  { nameEn: 'Small Onion', nameTa: 'சின்ன வெங்காயம்', variety: 'CO-4 Shallot', unit: 'kg' },
+  { nameEn: 'Ponni Raw Rice', nameTa: 'பொன்னி பச்சரிசி', variety: 'White Ponni', unit: 'kg' },
+  { nameEn: 'Poovan Banana', nameTa: 'பூவன் வாழைப்பழம்', variety: 'Erode Poovan', unit: 'kg' },
+  { nameEn: 'Turmeric', nameTa: 'மஞ்சள்', variety: 'Erode Local', unit: 'kg' },
+];
+
+const AVAILABILITY_OPTIONS = [
+  { value: 'AVAILABLE', label: 'Available (விற்பனைக்கு உள்ளது)' },
+  { value: 'LOW_STOCK', label: 'Low Stock (குறைந்த இருப்பு)' },
+  { value: 'SOLD_OUT', label: 'Sold Out (விற்றுத் தீர்ந்தது)' },
+  { value: 'INACTIVE', label: 'Inactive (செயலற்றது)' },
+];
+
+const UNITS = ['kg', 'quintal', 'bag', 'bunch', 'dozen', 'litre'];
+
+/**
+ * Farmer Dashboard (Phase 5): combines live farmer summary metrics with
+ * a minimal-typing produce listing form and full listing management.
+ */
+export default function FarmerDashboardPage() {
+  const { user } = useAuth();
+  const [summary, setSummary] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [listings, setListings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [editingId, setEditingId] = useState(null);
+
+  const [form, setForm] = useState({
+    categoryId: '',
+    nameEn: '',
+    nameTa: '',
+    variety: '',
+    quantity: '',
+    unit: 'kg',
+    expectedPricePerUnit: '',
+    locationVillage: user?.profile?.village || '',
+    locationDistrict: user?.profile?.district || '',
+    availabilityStatus: 'AVAILABLE',
+  });
+
+  const refreshData = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [sumData, catData, myProducts] = await Promise.all([
+        dashboardApi.getFarmerSummary(),
+        categoryApi.list(),
+        productApi.listMyProducts(),
+      ]);
+      setSummary(sumData);
+      const catList = Array.isArray(catData) ? catData : [];
+      setCategories(catList);
+      setListings(Array.isArray(myProducts) ? myProducts : []);
+      setForm((prev) => ({
+        ...prev,
+        categoryId: prev.categoryId || (catList[0]?.id ? String(catList[0].id) : ''),
+        locationVillage: prev.locationVillage || user?.profile?.village || '',
+        locationDistrict: prev.locationDistrict || user?.profile?.district || '',
+      }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({
+      categoryId: categories[0]?.id ? String(categories[0].id) : '',
+      nameEn: '',
+      nameTa: '',
+      variety: '',
+      quantity: '',
+      unit: 'kg',
+      expectedPricePerUnit: '',
+      locationVillage: user?.profile?.village || '',
+      locationDistrict: user?.profile?.district || '',
+      availabilityStatus: 'AVAILABLE',
+    });
+  };
+
+  const applyQuickCrop = (crop) => {
+    setForm((prev) => ({
+      ...prev,
+      nameEn: crop.nameEn,
+      nameTa: crop.nameTa,
+      variety: crop.variety,
+      unit: crop.unit,
+    }));
+  };
+
+  const handleEditClick = (item) => {
+    setEditingId(item.id);
+    setSuccessMsg('');
+    setError('');
+    setForm({
+      categoryId: String(item.categoryId),
+      nameEn: item.nameEn || '',
+      nameTa: item.nameTa || '',
+      variety: item.variety || '',
+      quantity: String(item.quantity),
+      unit: item.unit || 'kg',
+      expectedPricePerUnit: String(item.expectedPricePerUnit),
+      locationVillage: item.locationVillage || '',
+      locationDistrict: item.locationDistrict || '',
+      availabilityStatus: item.availabilityStatus || 'AVAILABLE',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+
+    if (!form.categoryId || !form.nameEn.trim() || Number(form.quantity) <= 0 || Number(form.expectedPricePerUnit) <= 0) {
+      setError('Please select a category and enter crop name, quantity (> 0), and price (> 0).');
+      return;
+    }
+
+    const payload = {
+      categoryId: Number(form.categoryId),
+      nameEn: form.nameEn.trim(),
+      nameTa: form.nameTa.trim() || null,
+      variety: form.variety.trim() || null,
+      quantity: Number(form.quantity),
+      unit: form.unit,
+      expectedPricePerUnit: Number(form.expectedPricePerUnit),
+      locationVillage: form.locationVillage.trim() || null,
+      locationDistrict: form.locationDistrict.trim() || null,
+      availabilityStatus: form.availabilityStatus,
+    };
+
+    setSubmitting(true);
+    try {
+      if (editingId) {
+        await productApi.update(editingId, payload);
+        setSuccessMsg('Listing updated successfully in MySQL.');
+      } else {
+        await productApi.create(payload);
+        setSuccessMsg('New produce listing published to the live marketplace!');
+      }
+      resetForm();
+      await refreshData();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleStatusChange = async (productId, newStatus) => {
+    setError('');
+    setSuccessMsg('');
+    try {
+      await productApi.updateAvailability(productId, newStatus);
+      setSuccessMsg('Availability status updated.');
+      await refreshData();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleDeactivate = async (productId) => {
+    setError('');
+    setSuccessMsg('');
+    try {
+      await productApi.deactivate(productId);
+      setSuccessMsg('Listing marked as INACTIVE.');
+      await refreshData();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      {/* Header Banner */}
+      <div className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-800 to-emerald-700 p-6 text-white shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Farmer Portal • விவசாயி டாஷ்போர்டு
+            </span>
+            <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">
+              {summary?.welcomeTitle || `Welcome, ${user?.fullName}`}
+            </h1>
+            <p className="mt-1 text-sm text-emerald-100">
+              {user?.fullName} ({user?.phone}) •{' '}
+              {[user?.profile?.village, user?.profile?.district].filter(Boolean).join(', ')}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/voice-assistant"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-50"
+            >
+              <Mic className="h-4 w-4" aria-hidden="true" />
+              <span>Tamil Voice (Phase 6)</span>
+            </Link>
+            <Link
+              to="/marketplace"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-emerald-900/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900/60"
+            >
+              <span>View Public Marketplace</span>
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Live Metrics */}
+      {summary && (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            { label: 'My Total Listings', value: summary.metrics?.myTotalListings ?? 0 },
+            { label: 'Active in Market', value: summary.metrics?.myActiveListings ?? 0 },
+            { label: 'Categories', value: summary.metrics?.availableCategories ?? 0 },
+            { label: 'Village', value: summary.metrics?.village ?? '-' },
+            { label: 'District', value: summary.metrics?.district ?? '-' },
+          ].map((card) => (
+            <div
+              key={card.label}
+              className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {card.label}
+              </p>
+              <p className="mt-1.5 text-xl font-extrabold text-emerald-900">{String(card.value)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <div className="mt-6 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="mt-6 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-12">
+        {/* Add / Edit Listing Form */}
+        <section className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
+              <Plus className="h-5 w-5 text-emerald-700" aria-hidden="true" />
+              <span>{editingId ? 'Edit Produce Listing' : 'Add Produce Listing'}</span>
+            </h2>
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline"
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
+
+          <p className="mt-1 text-xs text-slate-500">
+            Quick-tap a common crop to auto-fill English &amp; Tamil names with minimal typing:
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {QUICK_CROPS.map((crop) => (
+              <button
+                key={crop.nameEn}
+                type="button"
+                onClick={() => applyQuickCrop(crop)}
+                className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+              >
+                {crop.nameTa} ({crop.nameEn})
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700">Category (பிரிவு)</label>
+              <select
+                required
+                value={form.categoryId}
+                onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
+              >
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.nameEn} ({cat.nameTa})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700">
+                  Crop Name (English)
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.nameEn}
+                  onChange={(e) => setForm({ ...form, nameEn: e.target.value })}
+                  placeholder="e.g. Country Tomato"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700">
+                  Tamil Name (தமிழ்)
+                </label>
+                <input
+                  type="text"
+                  value={form.nameTa}
+                  onChange={(e) => setForm({ ...form, nameTa: e.target.value })}
+                  placeholder="e.g. நாட்டுத் தக்காளி"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700">
+                Variety <span className="font-normal text-slate-400">(optional)</span>
+              </label>
+              <input
+                type="text"
+                value={form.variety}
+                onChange={(e) => setForm({ ...form, variety: e.target.value })}
+                placeholder="e.g. Nattu Thakkali"
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700">Quantity</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  required
+                  value={form.quantity}
+                  onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+                  placeholder="50"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700">Unit</label>
+                <select
+                  value={form.unit}
+                  onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                >
+                  {UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700">
+                  Price (₹ / unit)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  required
+                  value={form.expectedPricePerUnit}
+                  onChange={(e) => setForm({ ...form, expectedPricePerUnit: e.target.value })}
+                  placeholder="28"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700">Village</label>
+                <input
+                  type="text"
+                  value={form.locationVillage}
+                  onChange={(e) => setForm({ ...form, locationVillage: e.target.value })}
+                  placeholder="Oddanchatram"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700">District</label>
+                <input
+                  type="text"
+                  value={form.locationDistrict}
+                  onChange={(e) => setForm({ ...form, locationDistrict: e.target.value })}
+                  placeholder="Dindigul"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700">Availability</label>
+              <select
+                value={form.availabilityStatus}
+                onChange={(e) => setForm({ ...form, availabilityStatus: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+              >
+                {AVAILABILITY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-xl bg-emerald-700 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-60"
+            >
+              {submitting
+                ? 'Saving to MySQL...'
+                : editingId
+                  ? 'Save Changes'
+                  : 'Publish Farm Listing'}
+            </button>
+          </form>
+        </section>
+
+        {/* Farmer's Existing Listings */}
+        <section className="lg:col-span-7">
+          <h2 className="text-lg font-extrabold text-slate-900">
+            My Farm Produce Listings ({listings.length})
+          </h2>
+
+          {loading ? (
+            <div className="mt-4 space-y-3">
+              {[1, 2].map((n) => (
+                <div key={n} className="h-32 animate-pulse rounded-2xl bg-slate-100" />
+              ))}
+            </div>
+          ) : listings.length === 0 ? (
+            <div className="mt-4 rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/30 p-8 text-center">
+              <Sprout className="mx-auto h-9 w-9 text-emerald-600" aria-hidden="true" />
+              <p className="mt-2 font-semibold text-slate-900">No produce listed yet</p>
+              <p className="mt-1 text-sm text-slate-600">
+                Use the form on the left (or tap a quick crop chip) to publish your first farm
+                listing.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-4">
+              {listings.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-extrabold text-slate-900">{item.nameEn}</h3>
+                        {item.nameTa && (
+                          <span className="text-sm font-semibold text-emerald-700">
+                            ({item.nameTa})
+                          </span>
+                        )}
+                        <StatusBadge status={item.availabilityStatus} />
+                      </div>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {item.categoryNameEn}
+                        {item.variety ? ` • Variety: ${item.variety}` : ''} •{' '}
+                        {[item.locationVillage, item.locationDistrict].filter(Boolean).join(', ')}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-lg font-extrabold text-emerald-900">
+                        ₹{Number(item.expectedPricePerUnit).toFixed(2)} / {item.unit}
+                      </p>
+                      <p className="text-xs font-semibold text-slate-600">
+                        Qty: {item.quantity} {item.unit}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs font-semibold text-slate-600">Status:</label>
+                      <select
+                        value={item.availabilityStatus}
+                        onChange={(e) => handleStatusChange(item.id, e.target.value)}
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800"
+                      >
+                        {AVAILABILITY_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.value}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/products/${item.id}`}
+                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        View
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleEditClick(item)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Edit</span>
+                      </button>
+                      {item.availabilityStatus !== 'INACTIVE' && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeactivate(item.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Deactivate</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

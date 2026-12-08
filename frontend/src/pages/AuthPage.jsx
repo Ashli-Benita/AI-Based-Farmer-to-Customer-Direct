@@ -30,6 +30,7 @@ export default function AuthPage() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('FARMER');
   const [village, setVillage] = useState('');
+  const [taluk, setTaluk] = useState('');
   const [district, setDistrict] = useState('');
   const [primaryCrops, setPrimaryCrops] = useState('');
   const [hasSmartphone, setHasSmartphone] = useState(true);
@@ -87,6 +88,7 @@ export default function AuthPage() {
       role,
       preferredLanguage: role === 'FARMER' || role === 'VILLAGE_ASSISTANT' ? 'ta' : 'en',
       village: role === 'FARMER' ? village.trim() : null,
+      taluk: role === 'FARMER' ? taluk.trim() || null : null,
       district: role === 'FARMER' ? district.trim() : null,
       primaryCrops: role === 'FARMER' ? primaryCrops.trim() || null : null,
       hasSmartphone: role === 'FARMER' ? hasSmartphone : null,
@@ -295,6 +297,18 @@ export default function AuthPage() {
 
                 {role === 'FARMER' && (
                   <>
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700">
+                        Taluk <span className="font-normal text-slate-400">(optional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={taluk}
+                        onChange={(e) => setTaluk(e.target.value)}
+                        placeholder="e.g. Oddanchatram Taluk"
+                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                      />
+                    </div>
                     <div>
                       <label className="block text-sm font-semibold text-slate-700">
                         Primary Crops <span className="font-normal text-slate-400">(optional)</span>

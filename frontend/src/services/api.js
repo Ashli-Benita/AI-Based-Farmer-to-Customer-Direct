@@ -62,3 +62,28 @@ export const dashboardApi = {
   getBuyerSummary: () => apiRequest('/dashboard/buyer'),
   getAdminSummary: () => apiRequest('/dashboard/admin'),
 };
+
+export const categoryApi = {
+  list: () => apiRequest('/categories'),
+};
+
+export const productApi = {
+  listMarketplace: ({ categoryId, district, search } = {}) => {
+    const params = new URLSearchParams();
+    if (categoryId) params.set('categoryId', String(categoryId));
+    if (district && district.trim()) params.set('district', district.trim());
+    if (search && search.trim()) params.set('search', search.trim());
+    const qs = params.toString();
+    return apiRequest(`/products${qs ? `?${qs}` : ''}`);
+  },
+  getById: (id) => apiRequest(`/products/${id}`),
+  listMyProducts: () => apiRequest('/products/my'),
+  create: (data) => apiRequest('/products', { method: 'POST', body: data }),
+  update: (id, data) => apiRequest(`/products/${id}`, { method: 'PUT', body: data }),
+  updateAvailability: (id, availabilityStatus) =>
+    apiRequest(`/products/${id}/availability`, {
+      method: 'PATCH',
+      body: { availabilityStatus },
+    }),
+  deactivate: (id) => apiRequest(`/products/${id}`, { method: 'DELETE' }),
+};
