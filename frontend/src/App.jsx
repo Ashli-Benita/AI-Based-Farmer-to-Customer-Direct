@@ -11,6 +11,7 @@ import MarketplacePage from './pages/MarketplacePage';
 import PhasePlaceholderPage from './pages/PhasePlaceholderPage';
 import ProductDetailsPage from './pages/ProductDetailsPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
+import VoiceAssistantPage from './pages/VoiceAssistantPage';
 
 export default function App() {
   return (
@@ -59,19 +60,10 @@ export default function App() {
                   }
                 />
 
-                {/* Live Marketplace & Product Details (Phase 5) */}
+                {/* Live Marketplace, Product Details & Tamil Voice (Phases 5-6) */}
                 <Route path="/marketplace" element={<MarketplacePage />} />
                 <Route path="/products/:id" element={<ProductDetailsPage />} />
-                <Route
-                  path="/voice-assistant"
-                  element={
-                    <PhasePlaceholderPage
-                      title="Tamil Voice Assistant (ta-IN)"
-                      phase="Phase 6"
-                      summary="Speak Tamil commands (with text fallback), extract commodity/quantity/price intent, confirm before saving, and hear responses spoken aloud in Tamil."
-                    />
-                  }
-                />
+                <Route path="/voice-assistant" element={<VoiceAssistantPage />} />
                 <Route
                   path="/price-recommendation"
                   element={

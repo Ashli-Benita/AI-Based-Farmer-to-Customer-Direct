@@ -13,16 +13,19 @@ import com.farmlink.backend.controller.CategoryController;
 import com.farmlink.backend.controller.DashboardController;
 import com.farmlink.backend.controller.HealthController;
 import com.farmlink.backend.controller.ProductController;
+import com.farmlink.backend.controller.VoiceAssistantController;
 import com.farmlink.backend.dto.AuthResponse;
 import com.farmlink.backend.dto.CategoryResponse;
 import com.farmlink.backend.dto.DashboardSummaryResponse;
 import com.farmlink.backend.dto.HealthStatusResponse;
 import com.farmlink.backend.dto.ProductResponse;
 import com.farmlink.backend.dto.UserSummaryResponse;
+import com.farmlink.backend.dto.VoiceSessionResponse;
 import com.farmlink.backend.entity.AvailabilityStatus;
 import com.farmlink.backend.entity.ListingSource;
 import com.farmlink.backend.entity.Role;
 import com.farmlink.backend.entity.User;
+import com.farmlink.backend.entity.VoiceActionStatus;
 import com.farmlink.backend.exception.ResourceNotFoundException;
 import com.farmlink.backend.security.CustomUserDetailsService;
 import com.farmlink.backend.security.JwtAuthenticationFilter;
@@ -34,6 +37,8 @@ import com.farmlink.backend.service.CategoryService;
 import com.farmlink.backend.service.DashboardService;
 import com.farmlink.backend.service.HealthService;
 import com.farmlink.backend.service.ProductService;
+import com.farmlink.backend.service.TamilVoiceParserService;
+import com.farmlink.backend.service.VoiceAssistantService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -53,7 +58,8 @@ import org.springframework.test.web.servlet.MockMvc;
     CategoryController.class,
     AuthController.class,
     DashboardController.class,
-    ProductController.class
+    ProductController.class,
+    VoiceAssistantController.class
 })
 @Import({SecurityConfig.class, JwtService.class, JwtAuthenticationFilter.class})
 class FarmLinkApplicationTests {
@@ -75,6 +81,9 @@ class FarmLinkApplicationTests {
 
     @MockitoBean
     private ProductService productService;
+
+    @MockitoBean
+    private VoiceAssistantService voiceAssistantService;
 
     @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
@@ -289,6 +298,74 @@ class FarmLinkApplicationTests {
                         .with(SecurityMockMvcRequestPostProcessors.user(principal))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"availabilityStatus\":\"SOLD_OUT\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void tamilVoiceParserExtractsCommodityQuantityAndPrice() {
+        TamilVoiceParserService parser = new TamilVoiceParserService();
+
+        var noPrice = parser.parse("என்னிடம் 50 கிலோ தக்காளி விற்பனைக்கு உள்ளது.");
+        org.junit.jupiter.api.Assertions.assertEquals("CREATE_LISTING", noPrice.detectedIntent());
+        org.junit.jupiter.api.Assertions.assertEquals("Tomato", noPrice.commodity().nameEn());
+        org.junit.jupiter.api.Assertions.assertEquals(new BigDecimal("50"), noPrice.quantity());
+        org.junit.jupiter.api.Assertions.assertEquals("kg", noPrice.unit());
+        org.junit.jupiter.api.Assertions.assertNull(noPrice.price());
+        org.junit.jupiter.api.Assertions.assertTrue(noPrice.requiresPriceInput());
+
+        var withPrice = parser.parse("50 கிலோ நாட்டுத் தக்காளி கிலோ 28 ரூபாய் விற்பனைக்கு உள்ளது");
+        org.junit.jupiter.api.Assertions.assertEquals("CREATE_LISTING", withPrice.detectedIntent());
+        org.junit.jupiter.api.Assertions.assertEquals("Country Tomato", withPrice.commodity().nameEn());
+        org.junit.jupiter.api.Assertions.assertEquals(new BigDecimal("50"), withPrice.quantity());
+        org.junit.jupiter.api.Assertions.assertEquals(new BigDecimal("28"), withPrice.price());
+        org.junit.jupiter.api.Assertions.assertFalse(withPrice.requiresPriceInput());
+    }
+
+    @Test
+    void voiceParseEndpointIsAccessibleAndReturnsConfirmationPrompt() throws Exception {
+        VoiceSessionResponse mockParsed = new VoiceSessionResponse(
+                1L, "ta-IN", "என்னிடம் 50 கிலோ தக்காளி விற்பனைக்கு உள்ளது.", "CREATE_LISTING",
+                "Tomato", "தக்காளி", 1L, "Vegetables",
+                new BigDecimal("50"), "kg", null, VoiceActionStatus.AWAITING_CONFIRMATION,
+                true, "50 kg தக்காளி விற்பனைக்குப் பட்டியலிடவா?",
+                "List 50 kg of Tomato?", "50 kg தக்காளி விற்பனைக்கு உள்ளது எனப் புரிந்தது.",
+                null, Instant.now());
+
+        when(voiceAssistantService.parseTranscript(any(), any())).thenReturn(mockParsed);
+
+        mockMvc.perform(post("/api/voice/parse")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"transcriptText\":\"என்னிடம் 50 கிலோ தக்காளி விற்பனைக்கு உள்ளது.\",\"languageCode\":\"ta-IN\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.detectedIntent").value("CREATE_LISTING"))
+                .andExpect(jsonPath("$.data.actionStatus").value("AWAITING_CONFIRMATION"));
+    }
+
+    @Test
+    void voiceConfirmRequiresFarmerRole() throws Exception {
+        User consumer = new User();
+        consumer.setPhone("9876543211");
+        consumer.setFullName("Anand R");
+        consumer.setRole(Role.CONSUMER);
+        consumer.setPreferredLanguage("en");
+        UserPrincipal principal = new UserPrincipal(consumer);
+
+        String body = """
+                {
+                  "categoryId": 1,
+                  "nameEn": "Tomato",
+                  "quantity": 50,
+                  "unit": "kg",
+                  "expectedPricePerUnit": 28
+                }
+                """;
+
+        mockMvc.perform(post("/api/voice/sessions/1/confirm")
+                        .with(SecurityMockMvcRequestPostProcessors.user(principal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false));
     }

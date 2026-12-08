@@ -66,13 +66,23 @@ public class ProductService {
 
     @Transactional
     public ProductResponse createProductForFarmer(Long userId, ProductRequest request) {
+        return createProductWithSource(userId, request, ListingSource.FARMER_WEB);
+    }
+
+    @Transactional
+    public ProductResponse createProductFromVoice(Long userId, ProductRequest request) {
+        return createProductWithSource(userId, request, ListingSource.TAMIL_VOICE);
+    }
+
+    private ProductResponse createProductWithSource(
+            Long userId, ProductRequest request, ListingSource source) {
         FarmerProfile farmer = getFarmerProfileByUserId(userId);
         Category category = getCategoryById(request.categoryId());
 
         Product product = new Product();
         product.setFarmer(farmer);
         product.setCategory(category);
-        product.setListingSource(ListingSource.FARMER_WEB);
+        product.setListingSource(source);
         applyRequestFields(product, request, farmer);
 
         Product saved = productRepository.save(product);

@@ -87,3 +87,19 @@ export const productApi = {
     }),
   deactivate: (id) => apiRequest(`/products/${id}`, { method: 'DELETE' }),
 };
+
+export const voiceApi = {
+  parse: (transcriptText, languageCode = 'ta-IN') =>
+    apiRequest('/voice/parse', {
+      method: 'POST',
+      body: { transcriptText, languageCode },
+    }),
+  confirmSession: (sessionId, data) =>
+    apiRequest(`/voice/sessions/${sessionId}/confirm`, {
+      method: 'POST',
+      body: data,
+    }),
+  cancelSession: (sessionId) =>
+    apiRequest(`/voice/sessions/${sessionId}/cancel`, { method: 'POST' }),
+  listMySessions: () => apiRequest('/voice/sessions/my'),
+};
