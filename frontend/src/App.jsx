@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
+import AssistantDashboardPage from './pages/AssistantDashboardPage';
 import AuthPage from './pages/AuthPage';
 import FarmerDashboardPage from './pages/FarmerDashboardPage';
 import HomePage from './pages/HomePage';
@@ -39,7 +40,7 @@ export default function App() {
                   path="/assistant"
                   element={
                     <ProtectedRoute allowedRoles={['VILLAGE_ASSISTANT']}>
-                      <RoleDashboardPage roleEndpoint="assistant" />
+                      <AssistantDashboardPage />
                     </ProtectedRoute>
                   }
                 />

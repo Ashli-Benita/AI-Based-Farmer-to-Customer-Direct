@@ -2,6 +2,7 @@ package com.farmlink.backend.service;
 
 import com.farmlink.backend.dto.ProductRequest;
 import com.farmlink.backend.dto.ProductResponse;
+import com.farmlink.backend.entity.AssistantProfile;
 import com.farmlink.backend.entity.AvailabilityStatus;
 import com.farmlink.backend.entity.Category;
 import com.farmlink.backend.entity.FarmerProfile;
@@ -72,6 +73,50 @@ public class ProductService {
     @Transactional
     public ProductResponse createProductFromVoice(Long userId, ProductRequest request) {
         return createProductWithSource(userId, request, ListingSource.TAMIL_VOICE);
+    }
+
+    @Transactional
+    public ProductResponse createProductForAssistant(
+            FarmerProfile farmer, AssistantProfile assistant, ProductRequest request) {
+        Category category = getCategoryById(request.categoryId());
+
+        Product product = new Product();
+        product.setFarmer(farmer);
+        product.setCategory(category);
+        product.setListingSource(ListingSource.VILLAGE_ASSISTANT);
+        product.setCreatedByAssistant(assistant);
+        product.setUpdatedByAssistant(assistant);
+        applyRequestFields(product, request, farmer);
+
+        Product saved = productRepository.save(product);
+        return getProductById(saved.getId());
+    }
+
+    @Transactional
+    public ProductResponse updateProductForAssistant(
+            Long productId, AssistantProfile assistant, ProductRequest request) {
+        Product product = productRepository.findDetailedById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + productId));
+        Category category = getCategoryById(request.categoryId());
+
+        product.setCategory(category);
+        product.setUpdatedByAssistant(assistant);
+        applyRequestFields(product, request, product.getFarmer());
+        productRepository.save(product);
+
+        return getProductById(productId);
+    }
+
+    @Transactional
+    public ProductResponse updateAvailabilityForAssistant(
+            Long productId, AssistantProfile assistant, AvailabilityStatus status) {
+        Product product = productRepository.findDetailedById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + productId));
+        product.setAvailabilityStatus(status);
+        product.setUpdatedByAssistant(assistant);
+        productRepository.save(product);
+
+        return getProductById(productId);
     }
 
     private ProductResponse createProductWithSource(

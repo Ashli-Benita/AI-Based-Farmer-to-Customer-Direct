@@ -4,6 +4,7 @@ import com.farmlink.backend.dto.DashboardSummaryResponse;
 import com.farmlink.backend.dto.UserSummaryResponse;
 import com.farmlink.backend.entity.AvailabilityStatus;
 import com.farmlink.backend.entity.Role;
+import com.farmlink.backend.repository.AssistantActionRepository;
 import com.farmlink.backend.repository.AssistantProfileRepository;
 import com.farmlink.backend.repository.CategoryRepository;
 import com.farmlink.backend.repository.FarmerProfileRepository;
@@ -32,6 +33,7 @@ public class DashboardService {
     private final AssistantProfileRepository assistantProfileRepository;
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private final AssistantActionRepository assistantActionRepository;
 
     public DashboardService(
             AuthService authService,
@@ -39,13 +41,15 @@ public class DashboardService {
             FarmerProfileRepository farmerProfileRepository,
             AssistantProfileRepository assistantProfileRepository,
             CategoryRepository categoryRepository,
-            ProductRepository productRepository) {
+            ProductRepository productRepository,
+            AssistantActionRepository assistantActionRepository) {
         this.authService = authService;
         this.userRepository = userRepository;
         this.farmerProfileRepository = farmerProfileRepository;
         this.assistantProfileRepository = assistantProfileRepository;
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
+        this.assistantActionRepository = assistantActionRepository;
     }
 
     public DashboardSummaryResponse getSummaryForUser(Long userId) {
@@ -72,9 +76,19 @@ public class DashboardService {
                 metrics.put("district", user.profile().getOrDefault("district", "Not set"));
             }
             case VILLAGE_ASSISTANT -> {
+                Long assistantProfileId = assistantProfileRepository.findByUserId(userId)
+                        .map(ap -> ap.getId())
+                        .orElse(null);
+                long registeredByMe = assistantProfileId != null
+                        ? farmerProfileRepository.countByRegisteredByAssistantId(assistantProfileId)
+                        : 0L;
+                long actionsByMe = assistantProfileId != null
+                        ? assistantActionRepository.countByAssistantId(assistantProfileId)
+                        : 0L;
+
+                metrics.put("farmersRegisteredByMe", registeredByMe);
+                metrics.put("actionsLoggedByMe", actionsByMe);
                 metrics.put("registeredFarmersTotal", farmerProfileRepository.count());
-                metrics.put("liveMarketplaceListings",
-                        productRepository.countByAvailabilityStatusIn(ACTIVE_STATUSES));
                 metrics.put("assistantCode", user.profile().getOrDefault("assistantCode", "Pending"));
                 metrics.put("assignedDistrict", user.profile().getOrDefault("assignedDistrict", "Not set"));
             }

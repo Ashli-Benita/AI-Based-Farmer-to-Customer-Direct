@@ -158,4 +158,8 @@ public class FarmerProfile {
     public void setRegisteredByAssistant(AssistantProfile registeredByAssistant) {
         this.registeredByAssistant = registeredByAssistant;
     }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }

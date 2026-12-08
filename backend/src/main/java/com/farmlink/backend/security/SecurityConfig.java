@@ -66,6 +66,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/voice/parse").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/voice/sessions/*/confirm").hasRole("FARMER")
                         .requestMatchers("/api/voice/**").authenticated()
+                        .requestMatchers("/api/assistant/**").hasRole("VILLAGE_ASSISTANT")
                         .requestMatchers("/api/dashboard/farmer/**").hasRole("FARMER")
                         .requestMatchers("/api/dashboard/assistant/**").hasRole("VILLAGE_ASSISTANT")
                         .requestMatchers("/api/dashboard/buyer/**").hasAnyRole("CONSUMER", "RETAILER")

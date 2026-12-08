@@ -8,12 +8,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.farmlink.backend.controller.AssistantController;
 import com.farmlink.backend.controller.AuthController;
 import com.farmlink.backend.controller.CategoryController;
 import com.farmlink.backend.controller.DashboardController;
 import com.farmlink.backend.controller.HealthController;
 import com.farmlink.backend.controller.ProductController;
 import com.farmlink.backend.controller.VoiceAssistantController;
+import com.farmlink.backend.dto.AssistedFarmerResponse;
 import com.farmlink.backend.dto.AuthResponse;
 import com.farmlink.backend.dto.CategoryResponse;
 import com.farmlink.backend.dto.DashboardSummaryResponse;
@@ -32,6 +34,7 @@ import com.farmlink.backend.security.JwtAuthenticationFilter;
 import com.farmlink.backend.security.JwtService;
 import com.farmlink.backend.security.SecurityConfig;
 import com.farmlink.backend.security.UserPrincipal;
+import com.farmlink.backend.service.AssistantService;
 import com.farmlink.backend.service.AuthService;
 import com.farmlink.backend.service.CategoryService;
 import com.farmlink.backend.service.DashboardService;
@@ -59,7 +62,8 @@ import org.springframework.test.web.servlet.MockMvc;
     AuthController.class,
     DashboardController.class,
     ProductController.class,
-    VoiceAssistantController.class
+    VoiceAssistantController.class,
+    AssistantController.class
 })
 @Import({SecurityConfig.class, JwtService.class, JwtAuthenticationFilter.class})
 class FarmLinkApplicationTests {
@@ -84,6 +88,9 @@ class FarmLinkApplicationTests {
 
     @MockitoBean
     private VoiceAssistantService voiceAssistantService;
+
+    @MockitoBean
+    private AssistantService assistantService;
 
     @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
@@ -368,5 +375,85 @@ class FarmLinkApplicationTests {
                         .content(body))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void farmerCannotAccessAssistantEndpoints() throws Exception {
+        User farmer = new User();
+        farmer.setPhone("9876543210");
+        farmer.setFullName("Murugan S");
+        farmer.setRole(Role.FARMER);
+        farmer.setPreferredLanguage("ta");
+        UserPrincipal principal = new UserPrincipal(farmer);
+
+        mockMvc.perform(get("/api/assistant/farmers")
+                        .with(SecurityMockMvcRequestPostProcessors.user(principal)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void assistantRegisterFarmerRequiresConsent() throws Exception {
+        User assistant = new User();
+        assistant.setPhone("9876543299");
+        assistant.setFullName("Karthik K");
+        assistant.setRole(Role.VILLAGE_ASSISTANT);
+        assistant.setPreferredLanguage("ta");
+        UserPrincipal principal = new UserPrincipal(assistant);
+
+        String missingConsent = """
+                {
+                  "fullName": "Ramasamy P",
+                  "phone": "9876500001",
+                  "village": "Palani",
+                  "district": "Dindigul",
+                  "hasSmartphone": false,
+                  "consentGiven": false
+                }
+                """;
+
+        mockMvc.perform(post("/api/assistant/farmers")
+                        .with(SecurityMockMvcRequestPostProcessors.user(principal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(missingConsent))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void assistantCanRegisterFarmerWithConsentAndNoSmartphone() throws Exception {
+        User assistant = new User();
+        assistant.setPhone("9876543299");
+        assistant.setFullName("Karthik K");
+        assistant.setRole(Role.VILLAGE_ASSISTANT);
+        assistant.setPreferredLanguage("ta");
+        UserPrincipal principal = new UserPrincipal(assistant);
+
+        AssistedFarmerResponse created = new AssistedFarmerResponse(
+                5L, 12L, "Ramasamy P", "9876500001", "Palani", null, "Dindigul",
+                "Banana", false, true, Instant.now(), "Karthik K", "VA-0002", 0L, Instant.now());
+        when(assistantService.registerFarmerWithConsent(any(), any())).thenReturn(created);
+
+        String validRequest = """
+                {
+                  "fullName": "Ramasamy P",
+                  "phone": "9876500001",
+                  "village": "Palani",
+                  "district": "Dindigul",
+                  "primaryCrops": "Banana",
+                  "hasSmartphone": false,
+                  "consentGiven": true
+                }
+                """;
+
+        mockMvc.perform(post("/api/assistant/farmers")
+                        .with(SecurityMockMvcRequestPostProcessors.user(principal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRequest))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.hasSmartphone").value(false))
+                .andExpect(jsonPath("$.data.consentGiven").value(true))
+                .andExpect(jsonPath("$.data.registeredByAssistantCode").value("VA-0002"));
     }
 }

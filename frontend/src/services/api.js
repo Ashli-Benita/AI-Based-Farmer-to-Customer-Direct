@@ -103,3 +103,27 @@ export const voiceApi = {
     apiRequest(`/voice/sessions/${sessionId}/cancel`, { method: 'POST' }),
   listMySessions: () => apiRequest('/voice/sessions/my'),
 };
+
+export const assistantApi = {
+  listFarmers: ({ district, search } = {}) => {
+    const params = new URLSearchParams();
+    if (district && district.trim()) params.set('district', district.trim());
+    if (search && search.trim()) params.set('search', search.trim());
+    const qs = params.toString();
+    return apiRequest(`/assistant/farmers${qs ? `?${qs}` : ''}`);
+  },
+  registerFarmer: (data) =>
+    apiRequest('/assistant/farmers', { method: 'POST', body: data }),
+  listFarmerProducts: (farmerId) =>
+    apiRequest(`/assistant/farmers/${farmerId}/products`),
+  createListingForFarmer: (farmerId, data) =>
+    apiRequest(`/assistant/farmers/${farmerId}/products`, { method: 'POST', body: data }),
+  updateListing: (productId, data) =>
+    apiRequest(`/assistant/products/${productId}`, { method: 'PUT', body: data }),
+  updateAvailability: (productId, availabilityStatus) =>
+    apiRequest(`/assistant/products/${productId}/availability`, {
+      method: 'PATCH',
+      body: { availabilityStatus },
+    }),
+  listActions: () => apiRequest('/assistant/actions'),
+};
