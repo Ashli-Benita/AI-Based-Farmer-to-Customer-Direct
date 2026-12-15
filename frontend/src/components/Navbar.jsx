@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
   Globe,
@@ -27,6 +27,7 @@ export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
   const { itemCount } = useCart();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const loadNotifications = useCallback(async () => {
     if (!isAuthenticated) {
@@ -45,6 +46,12 @@ export default function Navbar() {
 
   useEffect(() => {
     loadNotifications();
+  }, [loadNotifications, pathname]);
+
+  useEffect(() => {
+    const handler = () => loadNotifications();
+    window.addEventListener('farmlink:refresh-notifications', handler);
+    return () => window.removeEventListener('farmlink:refresh-notifications', handler);
   }, [loadNotifications]);
 
   const handleMarkAllRead = async () => {
@@ -146,7 +153,7 @@ export default function Navbar() {
                   loadNotifications();
                 }}
                 className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-100"
-                aria-label="Notifications"
+                aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 {unreadCount > 0 && (

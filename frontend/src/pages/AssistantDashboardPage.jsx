@@ -585,7 +585,7 @@ export default function AssistantDashboardPage() {
                           id="assist-prod-quantity"
                           name="quantity"
                           type="number"
-                          step="0.1"
+                          step="0.01"
                           min="0.1"
                           required
                           value={productForm.quantity}
@@ -621,7 +621,7 @@ export default function AssistantDashboardPage() {
                           id="assist-prod-price"
                           name="expectedPricePerUnit"
                           type="number"
-                          step="0.5"
+                          step="0.01"
                           min="0.5"
                           required
                           value={productForm.expectedPricePerUnit}

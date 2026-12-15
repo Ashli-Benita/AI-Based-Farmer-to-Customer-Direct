@@ -1,19 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { authApi } from '../services/api';
 import { AuthContext } from './authStore';
 
 const TOKEN_KEY = 'farmlink_token';
 
+function isJwtExpired(jwt) {
+  try {
+    const payload = JSON.parse(atob(jwt.split('.')[1]));
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Manages authenticated user session, JWT persistence, login, registration, and logout.
  */
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
+  const [token, setToken] = useState(() => {
+    const saved = localStorage.getItem(TOKEN_KEY);
+    if (saved && isJwtExpired(saved)) {
+      localStorage.removeItem(TOKEN_KEY);
+      return null;
+    }
+    return saved;
+  });
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
+  const [loading, setLoading] = useState(() => Boolean(token));
+  const skipNextFetchRef = useRef(false);
 
   useEffect(() => {
     if (!token) {
+      setLoading(false);
+      return;
+    }
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
       setLoading(false);
       return;
     }
@@ -45,6 +67,7 @@ export function AuthProvider({ children }) {
   }, [token]);
 
   const saveSession = (authData) => {
+    skipNextFetchRef.current = true;
     localStorage.setItem(TOKEN_KEY, authData.token);
     setToken(authData.token);
     setUser(authData.user);

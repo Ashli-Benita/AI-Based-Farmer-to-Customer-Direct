@@ -428,7 +428,7 @@ export default function FarmerDashboardPage() {
                   id="farmer-quantity"
                   name="quantity"
                   type="number"
-                  step="0.1"
+                  step="0.01"
                   min="0.1"
                   required
                   value={form.quantity}
@@ -463,7 +463,7 @@ export default function FarmerDashboardPage() {
                   id="farmer-price"
                   name="expectedPricePerUnit"
                   type="number"
-                  step="0.5"
+                  step="0.01"
                   min="0.5"
                   required
                   value={form.expectedPricePerUnit}

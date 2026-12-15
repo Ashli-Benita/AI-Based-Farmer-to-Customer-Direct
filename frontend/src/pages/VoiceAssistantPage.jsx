@@ -486,7 +486,7 @@ export default function VoiceAssistantPage() {
                           id="voice-confirm-quantity"
                           name="quantity"
                           type="number"
-                          step="0.1"
+                          step="0.01"
                           min="0.1"
                           required
                           value={confirmForm.quantity}
@@ -522,7 +522,7 @@ export default function VoiceAssistantPage() {
                           id="voice-confirm-price"
                           name="expectedPricePerUnit"
                           type="number"
-                          step="0.5"
+                          step="0.01"
                           min="0.5"
                           required
                           value={confirmForm.expectedPricePerUnit}

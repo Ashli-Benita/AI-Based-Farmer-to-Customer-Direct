@@ -94,6 +94,7 @@ export default function OrdersPage() {
       setSuccessMsg(
         `Order #${created.id} placed successfully (Total: ₹${Number(created.totalAmount).toFixed(2)})! Farmer(s) have been notified.`
       );
+      window.dispatchEvent(new Event('farmlink:refresh-notifications'));
       await loadOrders();
     } catch (err) {
       setError(err.message);
@@ -108,6 +109,7 @@ export default function OrdersPage() {
     try {
       await orderApi.updateStatus(orderId, nextStatus);
       setSuccessMsg(`Order #${orderId} updated to ${nextStatus}.`);
+      window.dispatchEvent(new Event('farmlink:refresh-notifications'));
       await loadOrders();
     } catch (err) {
       setError(err.message);
