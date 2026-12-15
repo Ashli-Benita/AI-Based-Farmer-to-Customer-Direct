@@ -127,3 +127,55 @@ export const assistantApi = {
     }),
   listActions: () => apiRequest('/assistant/actions'),
 };
+
+export const marketApi = {
+  list: ({ commodity, district } = {}) => {
+    const params = new URLSearchParams();
+    if (commodity && commodity.trim()) params.set('commodity', commodity.trim());
+    if (district && district.trim()) params.set('district', district.trim());
+    const qs = params.toString();
+    return apiRequest(`/market-prices${qs ? `?${qs}` : ''}`);
+  },
+  meta: () => apiRequest('/market-prices/meta'),
+  add: (data) => apiRequest('/market-prices', { method: 'POST', body: data }),
+  recommend: ({ commodity, variety, district, marketName }) => {
+    const params = new URLSearchParams({ commodity: commodity.trim() });
+    if (variety && variety.trim()) params.set('variety', variety.trim());
+    if (district && district.trim()) params.set('district', district.trim());
+    if (marketName && marketName.trim()) params.set('marketName', marketName.trim());
+    return apiRequest(`/price-recommendation?${params.toString()}`);
+  },
+};
+
+export const transparencyApi = {
+  list: ({ commodity, district } = {}) => {
+    const params = new URLSearchParams();
+    if (commodity && commodity.trim()) params.set('commodity', commodity.trim());
+    if (district && district.trim()) params.set('district', district.trim());
+    const qs = params.toString();
+    return apiRequest(`/transparency${qs ? `?${qs}` : ''}`);
+  },
+  add: (data) => apiRequest('/transparency', { method: 'POST', body: data }),
+};
+
+export const orderApi = {
+  place: (data) => apiRequest('/orders', { method: 'POST', body: data }),
+  listMy: () => apiRequest('/orders/my'),
+  listFarmer: () => apiRequest('/orders/farmer'),
+  listAll: () => apiRequest('/orders/all'),
+  updateStatus: (id, orderStatus) =>
+    apiRequest(`/orders/${id}/status`, { method: 'PATCH', body: { orderStatus } }),
+};
+
+export const notificationApi = {
+  list: () => apiRequest('/notifications'),
+  markRead: (id) => apiRequest(`/notifications/${id}/read`, { method: 'PATCH' }),
+  markAllRead: () => apiRequest('/notifications/read-all', { method: 'PATCH' }),
+};
+
+export const adminApi = {
+  listAssistants: () => apiRequest('/admin/assistants'),
+  verifyAssistant: (id, verified) =>
+    apiRequest(`/admin/assistants/${id}/verify`, { method: 'PATCH', body: { verified } }),
+  listUsers: () => apiRequest('/admin/users'),
+};

@@ -42,6 +42,15 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     long countByAvailabilityStatusIn(Collection<AvailabilityStatus> statuses);
 
     @Query("""
+            SELECT AVG(p.expectedPricePerUnit) FROM Product p
+            WHERE p.availabilityStatus IN :statuses
+              AND LOWER(p.nameEn) LIKE LOWER(CONCAT('%', :commodity, '%'))
+            """)
+    java.math.BigDecimal findAveragePriceByCommodity(
+            @Param("statuses") Collection<AvailabilityStatus> statuses,
+            @Param("commodity") String commodity);
+
+    @Query("""
             SELECT p FROM Product p
             JOIN FETCH p.category c
             JOIN FETCH p.farmer f

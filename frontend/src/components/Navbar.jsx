@@ -1,14 +1,60 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Globe, LayoutDashboard, LogOut, Menu, Mic, Sprout, UserCheck, X } from 'lucide-react';
+import {
+  Bell,
+  Globe,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Mic,
+  ShoppingCart,
+  Sprout,
+  UserCheck,
+  X,
+} from 'lucide-react';
 import { ROLE_HOME_ROUTE, useAuth } from '../context/authStore';
+import { useCart } from '../context/cartStore';
 import { useLanguage } from '../context/languageStore';
+import { notificationApi } from '../services/api';
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
   const { lang, toggleLanguage, t } = useLanguage();
   const { isAuthenticated, user, logout } = useAuth();
+  const { itemCount } = useCart();
   const navigate = useNavigate();
+
+  const loadNotifications = useCallback(async () => {
+    if (!isAuthenticated) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    try {
+      const data = await notificationApi.list();
+      setNotifications(Array.isArray(data?.items) ? data.items : []);
+      setUnreadCount(Number(data?.unreadCount || 0));
+    } catch {
+      // Non-blocking
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationApi.markAllRead();
+      await loadNotifications();
+    } catch {
+      // Ignore
+    }
+  };
 
   const dashboardRoute = user ? ROLE_HOME_ROUTE[user.role] || '/' : '/login';
 
@@ -67,6 +113,20 @@ export default function Navbar() {
             <span>{t('navVoice')}</span>
           </Link>
 
+          <Link
+            to="/orders"
+            className="relative inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
+            title="Cart & Direct Orders"
+          >
+            <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+            <span>{user?.role === 'FARMER' ? 'Orders' : 'Cart'}</span>
+            {itemCount > 0 && user?.role !== 'FARMER' && (
+              <span className="rounded-full bg-emerald-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                {itemCount}
+              </span>
+            )}
+          </Link>
+
           <button
             type="button"
             onClick={toggleLanguage}
@@ -78,7 +138,62 @@ export default function Navbar() {
           </button>
 
           {isAuthenticated ? (
-            <div className="flex items-center gap-2">
+            <div className="relative flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((prev) => !prev);
+                  loadNotifications();
+                }}
+                className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-100"
+                aria-label="Notifications"
+              >
+                <Bell className="h-4 w-4" aria-hidden="true" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 top-12 z-50 w-80 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-xs font-extrabold uppercase text-slate-700">
+                      Notifications
+                    </span>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="text-xs font-semibold text-emerald-700 hover:underline"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <p className="py-3 text-center text-xs text-slate-500">
+                        No notifications yet.
+                      </p>
+                    ) : (
+                      notifications.slice(0, 8).map((n) => (
+                        <div
+                          key={n.id}
+                          className={`rounded-xl p-2.5 text-xs ${
+                            n.read ? 'bg-slate-50 text-slate-600' : 'bg-emerald-50 text-emerald-950'
+                          }`}
+                        >
+                          <p className="font-bold">{n.title}</p>
+                          <p className="mt-0.5">{n.message}</p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
               <Link
                 to={dashboardRoute}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"

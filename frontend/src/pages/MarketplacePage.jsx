@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -7,11 +7,13 @@ import {
   MapPin,
   Search,
   ShoppingBag,
+  ShoppingCart,
   Sprout,
   UserCheck,
 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge';
 import { useAuth } from '../context/authStore';
+import { useCart } from '../context/cartStore';
 import { categoryApi, productApi } from '../services/api';
 
 const LISTING_SOURCE_LABELS = {
@@ -25,6 +27,8 @@ const LISTING_SOURCE_LABELS = {
  */
 export default function MarketplacePage() {
   const { user } = useAuth();
+  const { addItem } = useCart();
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -117,6 +121,9 @@ export default function MarketplacePage() {
         <div className="relative sm:col-span-5">
           <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
           <input
+            id="market-search"
+            name="search"
+            aria-label="Search crops in English or Tamil"
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -127,6 +134,9 @@ export default function MarketplacePage() {
 
         <div className="sm:col-span-3">
           <select
+            id="market-category"
+            name="categoryId"
+            aria-label="Filter by product category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
@@ -142,6 +152,9 @@ export default function MarketplacePage() {
 
         <div className="sm:col-span-2">
           <input
+            id="market-district"
+            name="district"
+            aria-label="Filter by district"
             type="text"
             value={district}
             onChange={(e) => setDistrict(e.target.value)}
@@ -264,14 +277,27 @@ export default function MarketplacePage() {
                 </div>
               </div>
 
-              <div className="mt-5 border-t border-slate-100 pt-3">
+              <div className="mt-5 flex gap-2 border-t border-slate-100 pt-3">
                 <Link
                   to={`/products/${item.id}`}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-50 py-2.5 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-700 hover:text-white"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-50 py-2.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 sm:text-sm"
                 >
-                  <span>View Details &amp; Contact</span>
+                  <span>Details</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
+                {user?.role !== 'FARMER' && user?.role !== 'VILLAGE_ASSISTANT' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addItem(item, 5);
+                      navigate('/orders');
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-800 sm:text-sm"
+                  >
+                    <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+                    <span>Order</span>
+                  </button>
+                )}
               </div>
             </article>
           ))}

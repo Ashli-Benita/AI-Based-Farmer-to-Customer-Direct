@@ -8,25 +8,38 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.farmlink.backend.controller.AdminController;
 import com.farmlink.backend.controller.AssistantController;
 import com.farmlink.backend.controller.AuthController;
 import com.farmlink.backend.controller.CategoryController;
 import com.farmlink.backend.controller.DashboardController;
 import com.farmlink.backend.controller.HealthController;
+import com.farmlink.backend.controller.MarketPriceController;
+import com.farmlink.backend.controller.NotificationController;
+import com.farmlink.backend.controller.OrderController;
 import com.farmlink.backend.controller.ProductController;
+import com.farmlink.backend.controller.TransparencyController;
 import com.farmlink.backend.controller.VoiceAssistantController;
+import com.farmlink.backend.dto.AdminAssistantSummaryResponse;
 import com.farmlink.backend.dto.AssistedFarmerResponse;
 import com.farmlink.backend.dto.AuthResponse;
 import com.farmlink.backend.dto.CategoryResponse;
 import com.farmlink.backend.dto.DashboardSummaryResponse;
 import com.farmlink.backend.dto.HealthStatusResponse;
+import com.farmlink.backend.dto.OrderItemResponse;
+import com.farmlink.backend.dto.OrderResponse;
+import com.farmlink.backend.dto.PriceObservationResponse;
+import com.farmlink.backend.dto.PriceRecommendationResponse;
 import com.farmlink.backend.dto.ProductResponse;
 import com.farmlink.backend.dto.UserSummaryResponse;
 import com.farmlink.backend.dto.VoiceSessionResponse;
 import com.farmlink.backend.entity.AvailabilityStatus;
+import com.farmlink.backend.entity.BuyerType;
 import com.farmlink.backend.entity.ListingSource;
+import com.farmlink.backend.entity.OrderStatus;
 import com.farmlink.backend.entity.Role;
 import com.farmlink.backend.entity.User;
+import com.farmlink.backend.entity.VerificationStatus;
 import com.farmlink.backend.entity.VoiceActionStatus;
 import com.farmlink.backend.exception.ResourceNotFoundException;
 import com.farmlink.backend.security.CustomUserDetailsService;
@@ -34,16 +47,23 @@ import com.farmlink.backend.security.JwtAuthenticationFilter;
 import com.farmlink.backend.security.JwtService;
 import com.farmlink.backend.security.SecurityConfig;
 import com.farmlink.backend.security.UserPrincipal;
+import com.farmlink.backend.service.AdminService;
 import com.farmlink.backend.service.AssistantService;
 import com.farmlink.backend.service.AuthService;
 import com.farmlink.backend.service.CategoryService;
 import com.farmlink.backend.service.DashboardService;
 import com.farmlink.backend.service.HealthService;
+import com.farmlink.backend.service.MarketPriceService;
+import com.farmlink.backend.service.NotificationService;
+import com.farmlink.backend.service.OrderService;
+import com.farmlink.backend.service.PriceRecommendationService;
 import com.farmlink.backend.service.ProductService;
 import com.farmlink.backend.service.TamilVoiceParserService;
+import com.farmlink.backend.service.TransparencyService;
 import com.farmlink.backend.service.VoiceAssistantService;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -63,7 +83,12 @@ import org.springframework.test.web.servlet.MockMvc;
     DashboardController.class,
     ProductController.class,
     VoiceAssistantController.class,
-    AssistantController.class
+    AssistantController.class,
+    MarketPriceController.class,
+    TransparencyController.class,
+    OrderController.class,
+    NotificationController.class,
+    AdminController.class
 })
 @Import({SecurityConfig.class, JwtService.class, JwtAuthenticationFilter.class})
 class FarmLinkApplicationTests {
@@ -91,6 +116,24 @@ class FarmLinkApplicationTests {
 
     @MockitoBean
     private AssistantService assistantService;
+
+    @MockitoBean
+    private MarketPriceService marketPriceService;
+
+    @MockitoBean
+    private PriceRecommendationService priceRecommendationService;
+
+    @MockitoBean
+    private TransparencyService transparencyService;
+
+    @MockitoBean
+    private OrderService orderService;
+
+    @MockitoBean
+    private NotificationService notificationService;
+
+    @MockitoBean
+    private AdminService adminService;
 
     @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
@@ -455,5 +498,108 @@ class FarmLinkApplicationTests {
                 .andExpect(jsonPath("$.data.hasSmartphone").value(false))
                 .andExpect(jsonPath("$.data.consentGiven").value(true))
                 .andExpect(jsonPath("$.data.registeredByAssistantCode").value("VA-0002"));
+    }
+
+    @Test
+    void priceRecommendationAndTransparencyArePublic() throws Exception {
+        when(priceRecommendationService.recommend(any(), any(), any(), any()))
+                .thenReturn(new PriceRecommendationResponse(
+                        "Country Tomato", "Nattu Thakkali", "Dindigul", "kg",
+                        new BigDecimal("24.00"), new BigDecimal("28.00"), new BigDecimal("32.00"),
+                        "HISTORICAL_BASELINE", "MySQL market_prices", 3,
+                        "Oddanchatram Daily Market Bulletin", LocalDate.of(2026, 12, 6),
+                        VerificationStatus.VERIFIED, "Advisory only", List.of()));
+
+        mockMvc.perform(get("/api/price-recommendation").param("commodity", "Country Tomato"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.recommendedModal").value(28.00))
+                .andExpect(jsonPath("$.data.verificationStatus").value("VERIFIED"));
+
+        when(transparencyService.listObservations(any(), any()))
+                .thenReturn(List.of(new PriceObservationResponse(
+                        1L, "Country Tomato", "Nattu Thakkali", "Dindigul",
+                        LocalDate.of(2026, 12, 7),
+                        new BigDecimal("28.00"), new BigDecimal("34.00"), new BigDecimal("44.00"),
+                        new BigDecimal("28.00"), "kg",
+                        VerificationStatus.VERIFIED, VerificationStatus.VERIFIED,
+                        VerificationStatus.VERIFIED, "Oddanchatram Survey", "Includes transport")));
+
+        mockMvc.perform(get("/api/transparency"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].commodityEn").value("Country Tomato"))
+                .andExpect(jsonPath("$.data[0].wholesalePriceStatus").value("VERIFIED"));
+    }
+
+    @Test
+    void consumerCanPlaceOrderAndFarmerCannot() throws Exception {
+        User consumer = new User();
+        consumer.setPhone("9876543211");
+        consumer.setFullName("Anand R");
+        consumer.setRole(Role.CONSUMER);
+        consumer.setPreferredLanguage("en");
+        UserPrincipal consumerPrincipal = new UserPrincipal(consumer);
+
+        OrderResponse mockOrder = new OrderResponse(
+                101L, 2L, "Anand R", "9876543211", BuyerType.CONSUMER,
+                new BigDecimal("280.00"), "12 Anna Nagar", "Madurai", OrderStatus.PENDING,
+                null,
+                List.of(new OrderItemResponse(1L, 1L, "Country Tomato", "நாட்டுத் தக்காளி",
+                        "kg", 1L, "Murugan S", new BigDecimal("10"),
+                        new BigDecimal("28.00"), new BigDecimal("280.00"))),
+                Instant.now(), Instant.now());
+
+        when(orderService.placeOrder(any(), any())).thenReturn(mockOrder);
+
+        String orderBody = """
+                {
+                  "items": [{ "productId": 1, "quantity": 10 }],
+                  "deliveryAddress": "12 Anna Nagar",
+                  "deliveryDistrict": "Madurai"
+                }
+                """;
+
+        mockMvc.perform(post("/api/orders")
+                        .with(SecurityMockMvcRequestPostProcessors.user(consumerPrincipal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(orderBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.totalAmount").value(280.00))
+                .andExpect(jsonPath("$.data.orderStatus").value("PENDING"));
+
+        User farmer = new User();
+        farmer.setPhone("9876543210");
+        farmer.setFullName("Murugan S");
+        farmer.setRole(Role.FARMER);
+        farmer.setPreferredLanguage("ta");
+        UserPrincipal farmerPrincipal = new UserPrincipal(farmer);
+
+        mockMvc.perform(post("/api/orders")
+                        .with(SecurityMockMvcRequestPostProcessors.user(farmerPrincipal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(orderBody))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminCanVerifyVillageAssistant() throws Exception {
+        User admin = new User();
+        admin.setPhone("9000000001");
+        admin.setFullName("Platform Admin");
+        admin.setRole(Role.ADMIN);
+        admin.setPreferredLanguage("en");
+        UserPrincipal adminPrincipal = new UserPrincipal(admin);
+
+        when(adminService.setAssistantVerification(1L, true))
+                .thenReturn(new AdminAssistantSummaryResponse(
+                        1L, "VA-0001", "Karthik K", "9876543299",
+                        "Oddanchatram", "Dindigul", true, 3L, 8L, Instant.now()));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/admin/assistants/1/verify")
+                        .with(SecurityMockMvcRequestPostProcessors.user(adminPrincipal))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"verified\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.verifiedByAdmin").value(true));
     }
 }

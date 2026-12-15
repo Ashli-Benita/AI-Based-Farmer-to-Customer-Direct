@@ -1,0 +1,29 @@
+commodity_en,variety,market_name,district,price_date,min_price,max_price,modal_price
+Country Tomato,Nattu Thakkali,Oddanchatram Vegetable Market,Dindigul,2026-11-15,20.0,28.0,24.0
+Country Tomato,Nattu Thakkali,Oddanchatram Vegetable Market,Dindigul,2026-11-22,21.0,29.0,25.0
+Country Tomato,Nattu Thakkali,Oddanchatram Vegetable Market,Dindigul,2026-12-01,22.0,30.0,26.0
+Country Tomato,Nattu Thakkali,Oddanchatram Vegetable Market,Dindigul,2026-12-03,24.0,32.0,28.0
+Country Tomato,Nattu Thakkali,Oddanchatram Vegetable Market,Dindigul,2026-12-06,25.0,33.0,29.0
+Country Tomato,Nattu Thakkali,Koyambedu Wholesale Market,Chennai,2026-12-07,28.0,38.0,33.0
+Tomato,Hybrid,Madurai Central Market,Madurai,2026-12-01,22.0,29.0,25.5
+Tomato,Hybrid,Madurai Central Market,Madurai,2026-12-07,24.0,31.0,27.5
+Small Onion,CO-4 Shallot,Perambalur Regulated Market,Perambalur,2026-11-20,52.0,64.0,58.0
+Small Onion,CO-4 Shallot,Perambalur Regulated Market,Perambalur,2026-12-01,54.0,68.0,60.0
+Small Onion,CO-4 Shallot,Perambalur Regulated Market,Perambalur,2026-12-04,56.0,70.0,63.0
+Small Onion,CO-4 Shallot,Oddanchatram Vegetable Market,Dindigul,2026-12-07,58.0,72.0,65.0
+Big Onion,Bellary,Koyambedu Wholesale Market,Chennai,2026-12-01,36.0,45.0,40.0
+Big Onion,Bellary,Koyambedu Wholesale Market,Chennai,2026-12-07,38.0,48.0,43.0
+Ponni Raw Rice,White Ponni,Thanjavur Regulated Market,Thanjavur,2026-11-25,49.0,57.0,53.0
+Ponni Raw Rice,White Ponni,Thanjavur Regulated Market,Thanjavur,2026-12-02,50.0,58.0,54.0
+Ponni Raw Rice,White Ponni,Thanjavur Regulated Market,Thanjavur,2026-12-06,51.0,60.0,55.5
+Poovan Banana,Erode Poovan,Erode Banana Market,Erode,2026-11-25,29.0,38.0,33.5
+Poovan Banana,Erode Poovan,Erode Banana Market,Erode,2026-12-03,30.0,40.0,35.0
+Poovan Banana,Erode Poovan,Trichy Gandhi Market,Tiruchirappalli,2026-12-07,32.0,42.0,37.0
+Brinjal,Ujala,Coimbatore Uzhavar Sandhai,Coimbatore,2026-11-28,26.0,35.0,30.5
+Brinjal,Ujala,Coimbatore Uzhavar Sandhai,Coimbatore,2026-12-05,28.0,38.0,33.0
+Okra,Local Green,Madurai Central Market,Madurai,2026-11-29,24.0,32.0,28.0
+Okra,Local Green,Madurai Central Market,Madurai,2026-12-06,26.0,34.0,30.0
+Turmeric,Erode Local,Erode Turmeric Market,Erode,2026-11-26,120.0,142.0,131.0
+Turmeric,Erode Local,Erode Turmeric Market,Erode,2026-12-06,125.0,148.0,136.0
+Ragi (Finger Millet),CO-15,Salem Regulated Market,Salem,2026-12-05,38.0,46.0,42.0
+Groundnut,TMV-7,Villupuram Regulated Market,Villupuram,2026-12-05,82.0,96.0,89.0

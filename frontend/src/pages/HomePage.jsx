@@ -37,7 +37,7 @@ const INNOVATIONS = [
       'Speak naturally in Tamil to list crops, ask for confirmation before saving, and listen to Tamil voice responses.',
     icon: Mic,
     link: '/voice-assistant',
-    phase: 'Phase 6',
+    phase: 'Live Module 1',
   },
   {
     title: 'Assisted Farmer System',
@@ -46,7 +46,7 @@ const INNOVATIONS = [
       'Village digital assistants register consenting farmers without smartphones and manage listings with full audit tracking.',
     icon: HandHelping,
     link: '/assistant',
-    phase: 'Phase 7',
+    phase: 'Live Module 2',
   },
   {
     title: 'AI Price Recommendation',
@@ -122,7 +122,7 @@ export default function HomePage() {
                     <h2 className="text-sm font-bold text-slate-900">
                       Tamil Voice Example (ta-IN)
                     </h2>
-                    <p className="text-xs text-slate-500">Interactive speech connects in Phase 6</p>
+                    <p className="text-xs text-slate-500">Live ta-IN speech &amp; confirmation</p>
                   </div>
                 </div>
                 <StatusBadge status="DEMO" customLabel="UI Preview" />

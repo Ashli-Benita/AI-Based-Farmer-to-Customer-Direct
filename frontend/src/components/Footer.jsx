@@ -62,7 +62,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-emerald-900 py-4 text-center text-xs text-emerald-300">
-        FarmLink Academic Project • Built step-by-step (Phase 2: Frontend UI Foundation)
+        FarmLink Academic Project • AI-Enabled Tamil Voice Agricultural Marketplace
       </div>
     </footer>
   );

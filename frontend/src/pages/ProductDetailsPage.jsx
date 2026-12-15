@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -13,6 +13,8 @@ import {
   User,
 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge';
+import { useAuth } from '../context/authStore';
+import { useCart } from '../context/cartStore';
 import { productApi } from '../services/api';
 
 /**
@@ -20,7 +22,11 @@ import { productApi } from '../services/api';
  */
 export default function ProductDetailsPage() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const { addItem } = useCart();
+  const navigate = useNavigate();
   const [product, setProduct] = useState(null);
+  const [orderQty, setOrderQty] = useState('5');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -163,15 +169,47 @@ export default function ProductDetailsPage() {
               )}
             </div>
 
-            <div className="mt-5 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4 text-xs text-slate-700">
-              <div className="flex items-center gap-2 font-semibold text-emerald-900">
+            <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-slate-700">
+              <div className="flex items-center gap-2 text-sm font-bold text-emerald-950">
                 <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-                <span>Direct Order Checkout (Phase 11)</span>
+                <span>Direct Farm Order</span>
               </div>
-              <p className="mt-1">
-                Online cart &amp; order placement will be added in Phase 11. Currently, buyers can
-                review verified farm-gate prices and contact the farmer directly.
-              </p>
+              {user?.role === 'FARMER' || user?.role === 'VILLAGE_ASSISTANT' ? (
+                <p className="mt-1.5 text-xs text-slate-600">
+                  Switch to a Consumer or Retailer account to place direct marketplace orders.
+                </p>
+              ) : (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <label htmlFor="detail-order-qty" className="text-xs font-semibold text-slate-700">
+                    Qty ({product.unit}):
+                  </label>
+                  <input
+                    id="detail-order-qty"
+                    name="orderQty"
+                    type="number"
+                    step="0.5"
+                    min="0.5"
+                    max={Number(product.quantity)}
+                    value={orderQty}
+                    onChange={(e) => setOrderQty(e.target.value)}
+                    className="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                  />
+                  <button
+                    type="button"
+                    disabled={
+                      product.availabilityStatus !== 'AVAILABLE' &&
+                      product.availabilityStatus !== 'LOW_STOCK'
+                    }
+                    onClick={() => {
+                      addItem(product, Number(orderQty) || 1);
+                      navigate('/orders');
+                    }}
+                    className="flex-1 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 sm:text-sm"
+                  >
+                    Add to Cart &amp; Checkout
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -183,14 +221,14 @@ export default function ProductDetailsPage() {
                 className="flex items-center gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/50"
               >
                 <BrainCircuit className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                <span>AI Market Price Benchmark (Phase 9)</span>
+                <span>AI Market Price Benchmark</span>
               </Link>
               <Link
                 to="/transparency"
                 className="flex items-center gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/50"
               >
                 <BarChart3 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                <span>Supply Chain Transparency (Phase 10)</span>
+                <span>Supply Chain Price Transparency</span>
               </Link>
             </div>
           </div>

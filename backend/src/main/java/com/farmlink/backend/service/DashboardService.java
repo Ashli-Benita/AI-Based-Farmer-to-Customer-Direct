@@ -8,6 +8,9 @@ import com.farmlink.backend.repository.AssistantActionRepository;
 import com.farmlink.backend.repository.AssistantProfileRepository;
 import com.farmlink.backend.repository.CategoryRepository;
 import com.farmlink.backend.repository.FarmerProfileRepository;
+import com.farmlink.backend.repository.MarketPriceRepository;
+import com.farmlink.backend.repository.NotificationRepository;
+import com.farmlink.backend.repository.OrderRepository;
 import com.farmlink.backend.repository.ProductRepository;
 import com.farmlink.backend.repository.UserRepository;
 import java.util.LinkedHashMap;
@@ -34,6 +37,9 @@ public class DashboardService {
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
     private final AssistantActionRepository assistantActionRepository;
+    private final OrderRepository orderRepository;
+    private final MarketPriceRepository marketPriceRepository;
+    private final NotificationRepository notificationRepository;
 
     public DashboardService(
             AuthService authService,
@@ -42,7 +48,10 @@ public class DashboardService {
             AssistantProfileRepository assistantProfileRepository,
             CategoryRepository categoryRepository,
             ProductRepository productRepository,
-            AssistantActionRepository assistantActionRepository) {
+            AssistantActionRepository assistantActionRepository,
+            OrderRepository orderRepository,
+            MarketPriceRepository marketPriceRepository,
+            NotificationRepository notificationRepository) {
         this.authService = authService;
         this.userRepository = userRepository;
         this.farmerProfileRepository = farmerProfileRepository;
@@ -50,6 +59,9 @@ public class DashboardService {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
         this.assistantActionRepository = assistantActionRepository;
+        this.orderRepository = orderRepository;
+        this.marketPriceRepository = marketPriceRepository;
+        this.notificationRepository = notificationRepository;
     }
 
     public DashboardSummaryResponse getSummaryForUser(Long userId) {
@@ -95,9 +107,9 @@ public class DashboardService {
             case CONSUMER, RETAILER -> {
                 metrics.put("liveAvailableProducts",
                         productRepository.countByAvailabilityStatusIn(ACTIVE_STATUSES));
-                metrics.put("availableCategories", categoryRepository.count());
+                metrics.put("myOrdersCount", orderRepository.countByBuyerId(userId));
+                metrics.put("unreadNotifications", notificationRepository.countByUserIdAndReadFalse(userId));
                 metrics.put("activeFarmersOnPlatform", farmerProfileRepository.count());
-                metrics.put("ordersModuleReadyIn", "Phase 11");
             }
             case ADMIN -> {
                 metrics.put("totalUsers", userRepository.count());
@@ -105,7 +117,8 @@ public class DashboardService {
                 metrics.put("totalAssistants", assistantProfileRepository.count());
                 metrics.put("totalActiveListings",
                         productRepository.countByAvailabilityStatusIn(ACTIVE_STATUSES));
-                metrics.put("totalListings", productRepository.count());
+                metrics.put("totalOrders", orderRepository.count());
+                metrics.put("marketPriceRecords", marketPriceRepository.count());
             }
         }
 

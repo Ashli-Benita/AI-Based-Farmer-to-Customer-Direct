@@ -15,27 +15,29 @@ import { dashboardApi } from '../services/api';
 
 const ROLE_ACTIONS = {
   FARMER: [
-    { label: 'Tamil Voice Assistant (Phase 6)', to: '/voice-assistant', icon: Mic },
-    { label: 'AI Price Recommendation (Phase 9)', to: '/price-recommendation', icon: BrainCircuit },
-    { label: 'Browse Marketplace (Phase 5)', to: '/marketplace', icon: ShoppingBag },
+    { label: 'Tamil Voice Assistant (ta-IN)', to: '/voice-assistant', icon: Mic },
+    { label: 'AI Price Recommendation', to: '/price-recommendation', icon: BrainCircuit },
+    { label: 'Incoming Direct Orders', to: '/orders', icon: ShoppingBag },
   ],
   VILLAGE_ASSISTANT: [
-    { label: 'Assisted Farmer Workflow (Phase 7)', to: '/assistant', icon: HandHelping },
-    { label: 'Tamil Voice Assistant (Phase 6)', to: '/voice-assistant', icon: Mic },
-    { label: 'Supply Chain Transparency (Phase 10)', to: '/transparency', icon: BarChart3 },
+    { label: 'Assisted Farmer Workflow', to: '/assistant', icon: HandHelping },
+    { label: 'Tamil Voice Assistant (ta-IN)', to: '/voice-assistant', icon: Mic },
+    { label: 'Supply Chain Transparency', to: '/transparency', icon: BarChart3 },
   ],
   CONSUMER: [
-    { label: 'Browse Marketplace (Phase 5)', to: '/marketplace', icon: ShoppingBag },
-    { label: 'Supply Chain Transparency (Phase 10)', to: '/transparency', icon: BarChart3 },
+    { label: 'Browse Fresh Marketplace', to: '/marketplace', icon: ShoppingBag },
+    { label: 'My Cart & Direct Orders', to: '/orders', icon: ShoppingBag },
+    { label: 'Supply Chain Transparency', to: '/transparency', icon: BarChart3 },
   ],
   RETAILER: [
-    { label: 'Bulk Marketplace Sourcing (Phase 5)', to: '/marketplace', icon: ShoppingBag },
-    { label: 'AI Market Price Reference (Phase 9)', to: '/price-recommendation', icon: BrainCircuit },
-    { label: 'Supply Chain Transparency (Phase 10)', to: '/transparency', icon: BarChart3 },
+    { label: 'Bulk Marketplace Sourcing', to: '/marketplace', icon: ShoppingBag },
+    { label: 'My Cart & Bulk Orders', to: '/orders', icon: ShoppingBag },
+    { label: 'AI Market Price Reference', to: '/price-recommendation', icon: BrainCircuit },
   ],
   ADMIN: [
-    { label: 'Supply Chain Transparency (Phase 10)', to: '/transparency', icon: BarChart3 },
-    { label: 'Marketplace Listings (Phase 5)', to: '/marketplace', icon: ShoppingBag },
+    { label: 'Admin Governance Console', to: '/admin', icon: ShieldCheck },
+    { label: 'Supply Chain Transparency', to: '/transparency', icon: BarChart3 },
+    { label: 'All Marketplace Orders', to: '/orders', icon: ShoppingBag },
   ],
 };
 

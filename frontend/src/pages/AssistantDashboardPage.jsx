@@ -361,6 +361,9 @@ export default function AssistantDashboardPage() {
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <input
+                  id="assistant-farmer-search"
+                  name="farmerSearch"
+                  aria-label="Search registered farmers"
                   type="text"
                   value={farmerSearch}
                   onChange={(e) => setFarmerSearch(e.target.value)}
@@ -495,10 +498,12 @@ export default function AssistantDashboardPage() {
                   <form onSubmit={handleSaveAssistedListing} className="mt-4 space-y-3.5">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label htmlFor="assist-prod-category" className="block text-xs font-semibold text-slate-700">
                           Category
                         </label>
                         <select
+                          id="assist-prod-category"
+                          name="categoryId"
                           required
                           value={productForm.categoryId}
                           onChange={(e) =>
@@ -514,10 +519,12 @@ export default function AssistantDashboardPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label htmlFor="assist-prod-availability" className="block text-xs font-semibold text-slate-700">
                           Availability
                         </label>
                         <select
+                          id="assist-prod-availability"
+                          name="availabilityStatus"
                           value={productForm.availabilityStatus}
                           onChange={(e) =>
                             setProductForm({ ...productForm, availabilityStatus: e.target.value })
@@ -535,10 +542,12 @@ export default function AssistantDashboardPage() {
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label htmlFor="assist-prod-name-en" className="block text-xs font-semibold text-slate-700">
                           Crop Name (English)
                         </label>
                         <input
+                          id="assist-prod-name-en"
+                          name="nameEn"
                           type="text"
                           required
                           value={productForm.nameEn}
@@ -550,10 +559,12 @@ export default function AssistantDashboardPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label htmlFor="assist-prod-name-ta" className="block text-xs font-semibold text-slate-700">
                           Tamil Name (தமிழ்)
                         </label>
                         <input
+                          id="assist-prod-name-ta"
+                          name="nameTa"
                           type="text"
                           value={productForm.nameTa}
                           onChange={(e) =>
@@ -567,10 +578,12 @@ export default function AssistantDashboardPage() {
 
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label htmlFor="assist-prod-quantity" className="block text-xs font-semibold text-slate-700">
                           Quantity
                         </label>
                         <input
+                          id="assist-prod-quantity"
+                          name="quantity"
                           type="number"
                           step="0.1"
                           min="0.1"
@@ -583,8 +596,12 @@ export default function AssistantDashboardPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">Unit</label>
+                        <label htmlFor="assist-prod-unit" className="block text-xs font-semibold text-slate-700">
+                          Unit
+                        </label>
                         <select
+                          id="assist-prod-unit"
+                          name="unit"
                           value={productForm.unit}
                           onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })}
                           className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
@@ -597,10 +614,12 @@ export default function AssistantDashboardPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label htmlFor="assist-prod-price" className="block text-xs font-semibold text-slate-700">
                           Expected Price (₹)
                         </label>
                         <input
+                          id="assist-prod-price"
+                          name="expectedPricePerUnit"
                           type="number"
                           step="0.5"
                           min="0.5"
@@ -661,6 +680,9 @@ export default function AssistantDashboardPage() {
 
                         <div className="flex items-center gap-2">
                           <select
+                            id={`assist-status-${item.id}`}
+                            name={`assist-status-${item.id}`}
+                            aria-label={`Availability status for ${item.nameEn}`}
                             value={item.availabilityStatus}
                             onChange={(e) => handleStatusChange(item.id, e.target.value)}
                             className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium"
@@ -710,11 +732,14 @@ export default function AssistantDashboardPage() {
           <form onSubmit={handleRegisterFarmer} className="mt-5 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="assist-reg-name" className="block text-sm font-semibold text-slate-700">
                   Farmer Full Name
                 </label>
                 <input
+                  id="assist-reg-name"
+                  name="fullName"
                   type="text"
+                  autoComplete="name"
                   required
                   value={farmerForm.fullName}
                   onChange={(e) => setFarmerForm({ ...farmerForm, fullName: e.target.value })}
@@ -723,9 +748,14 @@ export default function AssistantDashboardPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700">Phone Number</label>
+                <label htmlFor="assist-reg-phone" className="block text-sm font-semibold text-slate-700">
+                  Phone Number
+                </label>
                 <input
+                  id="assist-reg-phone"
+                  name="phone"
                   type="tel"
+                  autoComplete="tel"
                   required
                   pattern="[0-9]{10,15}"
                   value={farmerForm.phone}
@@ -738,8 +768,12 @@ export default function AssistantDashboardPage() {
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="block text-sm font-semibold text-slate-700">Village</label>
+                <label htmlFor="assist-reg-village" className="block text-sm font-semibold text-slate-700">
+                  Village
+                </label>
                 <input
+                  id="assist-reg-village"
+                  name="village"
                   type="text"
                   required
                   value={farmerForm.village}
@@ -748,10 +782,12 @@ export default function AssistantDashboardPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="assist-reg-taluk" className="block text-sm font-semibold text-slate-700">
                   Taluk <span className="font-normal text-slate-400">(optional)</span>
                 </label>
                 <input
+                  id="assist-reg-taluk"
+                  name="taluk"
                   type="text"
                   value={farmerForm.taluk}
                   onChange={(e) => setFarmerForm({ ...farmerForm, taluk: e.target.value })}
@@ -759,8 +795,12 @@ export default function AssistantDashboardPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700">District</label>
+                <label htmlFor="assist-reg-district" className="block text-sm font-semibold text-slate-700">
+                  District
+                </label>
                 <input
+                  id="assist-reg-district"
+                  name="district"
                   type="text"
                   required
                   value={farmerForm.district}
@@ -771,10 +811,12 @@ export default function AssistantDashboardPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700">
+              <label htmlFor="assist-reg-crops" className="block text-sm font-semibold text-slate-700">
                 Primary Crops <span className="font-normal text-slate-400">(optional)</span>
               </label>
               <input
+                id="assist-reg-crops"
+                name="primaryCrops"
                 type="text"
                 value={farmerForm.primaryCrops}
                 onChange={(e) => setFarmerForm({ ...farmerForm, primaryCrops: e.target.value })}
@@ -785,6 +827,8 @@ export default function AssistantDashboardPage() {
 
             <label className="flex items-center gap-2.5 text-sm text-slate-700">
               <input
+                id="assist-reg-smartphone"
+                name="hasSmartphone"
                 type="checkbox"
                 checked={farmerForm.hasSmartphone}
                 onChange={(e) =>
@@ -797,6 +841,8 @@ export default function AssistantDashboardPage() {
 
             <label className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-sm text-emerald-950">
               <input
+                id="assist-reg-consent"
+                name="consentGiven"
                 type="checkbox"
                 required
                 checked={farmerForm.consentGiven}

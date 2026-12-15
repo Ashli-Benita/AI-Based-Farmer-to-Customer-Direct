@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
+  BrainCircuit,
   CheckCircle2,
   Edit3,
   ExternalLink,
   Mic,
+  PackageCheck,
   Plus,
   ShieldCheck,
   Sprout,
@@ -13,7 +15,7 @@ import {
 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge';
 import { useAuth } from '../context/authStore';
-import { categoryApi, dashboardApi, productApi } from '../services/api';
+import { categoryApi, dashboardApi, marketApi, productApi } from '../services/api';
 
 const QUICK_CROPS = [
   { nameEn: 'Country Tomato', nameTa: 'நாட்டுத் தக்காளி', variety: 'Nattu Thakkali', unit: 'kg' },
@@ -38,27 +40,60 @@ const UNITS = ['kg', 'quintal', 'bag', 'bunch', 'dozen', 'litre'];
  */
 export default function FarmerDashboardPage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const [summary, setSummary] = useState(null);
   const [categories, setCategories] = useState([]);
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [priceHint, setPriceHint] = useState('');
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [editingId, setEditingId] = useState(null);
 
   const [form, setForm] = useState({
     categoryId: '',
-    nameEn: '',
+    nameEn: searchParams.get('crop') || '',
     nameTa: '',
     variety: '',
     quantity: '',
     unit: 'kg',
-    expectedPricePerUnit: '',
+    expectedPricePerUnit: searchParams.get('price') || '',
     locationVillage: user?.profile?.village || '',
     locationDistrict: user?.profile?.district || '',
     availabilityStatus: 'AVAILABLE',
   });
+
+  const handleSuggestPrice = async () => {
+    const queryCrop = form.nameEn.trim();
+    if (!queryCrop) {
+      setError('Enter or tap a crop name first to get an AI price suggestion.');
+      return;
+    }
+    setError('');
+    setPriceHint('Checking market prices & AI model...');
+    try {
+      const rec = await marketApi.recommend({
+        commodity: queryCrop,
+        variety: form.variety,
+        district: form.locationDistrict,
+      });
+      if (rec?.recommendedModal) {
+        setForm((prev) => ({
+          ...prev,
+          expectedPricePerUnit: String(rec.recommendedModal),
+        }));
+        setPriceHint(
+          `Suggested ₹${rec.recommendedMin}–₹${rec.recommendedMax}/${rec.unit} (Modal ₹${rec.recommendedModal}, ${rec.methodUsed}, Source: ${rec.sourceName})`
+        );
+      } else {
+        setPriceHint('No historical market benchmark found for this crop.');
+      }
+    } catch (err) {
+      setPriceHint('');
+      setError(err.message);
+    }
+  };
 
   const refreshData = useCallback(async () => {
     setLoading(true);
@@ -224,13 +259,20 @@ export default function FarmerDashboardPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-50"
             >
               <Mic className="h-4 w-4" aria-hidden="true" />
-              <span>Tamil Voice (Phase 6)</span>
+              <span>Tamil Voice</span>
+            </Link>
+            <Link
+              to="/orders"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-emerald-900/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900/60"
+            >
+              <PackageCheck className="h-4 w-4" aria-hidden="true" />
+              <span>Incoming Orders</span>
             </Link>
             <Link
               to="/marketplace"
               className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-emerald-900/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900/60"
             >
-              <span>View Public Marketplace</span>
+              <span>Marketplace</span>
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -311,8 +353,12 @@ export default function FarmerDashboardPage() {
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-700">Category (பிரிவு)</label>
+              <label htmlFor="farmer-category" className="block text-sm font-semibold text-slate-700">
+                Category (பிரிவு)
+              </label>
               <select
+                id="farmer-category"
+                name="categoryId"
                 required
                 value={form.categoryId}
                 onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
@@ -328,10 +374,12 @@ export default function FarmerDashboardPage() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="farmer-name-en" className="block text-sm font-semibold text-slate-700">
                   Crop Name (English)
                 </label>
                 <input
+                  id="farmer-name-en"
+                  name="nameEn"
                   type="text"
                   required
                   value={form.nameEn}
@@ -341,10 +389,12 @@ export default function FarmerDashboardPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="farmer-name-ta" className="block text-sm font-semibold text-slate-700">
                   Tamil Name (தமிழ்)
                 </label>
                 <input
+                  id="farmer-name-ta"
+                  name="nameTa"
                   type="text"
                   value={form.nameTa}
                   onChange={(e) => setForm({ ...form, nameTa: e.target.value })}
@@ -355,10 +405,12 @@ export default function FarmerDashboardPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700">
+              <label htmlFor="farmer-variety" className="block text-sm font-semibold text-slate-700">
                 Variety <span className="font-normal text-slate-400">(optional)</span>
               </label>
               <input
+                id="farmer-variety"
+                name="variety"
                 type="text"
                 value={form.variety}
                 onChange={(e) => setForm({ ...form, variety: e.target.value })}
@@ -369,8 +421,12 @@ export default function FarmerDashboardPage() {
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className="block text-sm font-semibold text-slate-700">Quantity</label>
+                <label htmlFor="farmer-quantity" className="block text-sm font-semibold text-slate-700">
+                  Quantity
+                </label>
                 <input
+                  id="farmer-quantity"
+                  name="quantity"
                   type="number"
                   step="0.1"
                   min="0.1"
@@ -382,8 +438,12 @@ export default function FarmerDashboardPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700">Unit</label>
+                <label htmlFor="farmer-unit" className="block text-sm font-semibold text-slate-700">
+                  Unit
+                </label>
                 <select
+                  id="farmer-unit"
+                  name="unit"
                   value={form.unit}
                   onChange={(e) => setForm({ ...form, unit: e.target.value })}
                   className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
@@ -396,10 +456,12 @@ export default function FarmerDashboardPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="farmer-price" className="block text-sm font-semibold text-slate-700">
                   Price (₹ / unit)
                 </label>
                 <input
+                  id="farmer-price"
+                  name="expectedPricePerUnit"
                   type="number"
                   step="0.5"
                   min="0.5"
@@ -412,10 +474,26 @@ export default function FarmerDashboardPage() {
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2 text-xs">
+              <button
+                type="button"
+                onClick={handleSuggestPrice}
+                className="inline-flex items-center gap-1.5 font-semibold text-emerald-900 hover:underline"
+              >
+                <BrainCircuit className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                <span>Suggest Fair Price with AI</span>
+              </button>
+              {priceHint && <span className="text-emerald-900">{priceHint}</span>}
+            </div>
+
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-semibold text-slate-700">Village</label>
+                <label htmlFor="farmer-village" className="block text-sm font-semibold text-slate-700">
+                  Village
+                </label>
                 <input
+                  id="farmer-village"
+                  name="locationVillage"
                   type="text"
                   value={form.locationVillage}
                   onChange={(e) => setForm({ ...form, locationVillage: e.target.value })}
@@ -424,8 +502,12 @@ export default function FarmerDashboardPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700">District</label>
+                <label htmlFor="farmer-district" className="block text-sm font-semibold text-slate-700">
+                  District
+                </label>
                 <input
+                  id="farmer-district"
+                  name="locationDistrict"
                   type="text"
                   value={form.locationDistrict}
                   onChange={(e) => setForm({ ...form, locationDistrict: e.target.value })}
@@ -436,8 +518,12 @@ export default function FarmerDashboardPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700">Availability</label>
+              <label htmlFor="farmer-availability" className="block text-sm font-semibold text-slate-700">
+                Availability
+              </label>
               <select
+                id="farmer-availability"
+                name="availabilityStatus"
                 value={form.availabilityStatus}
                 onChange={(e) => setForm({ ...form, availabilityStatus: e.target.value })}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
@@ -522,8 +608,12 @@ export default function FarmerDashboardPage() {
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
                     <div className="flex items-center gap-2">
-                      <label className="text-xs font-semibold text-slate-600">Status:</label>
+                      <label htmlFor={`status-${item.id}`} className="text-xs font-semibold text-slate-600">
+                        Status:
+                      </label>
                       <select
+                        id={`status-${item.id}`}
+                        name={`status-${item.id}`}
                         value={item.availabilityStatus}
                         onChange={(e) => handleStatusChange(item.id, e.target.value)}
                         className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800"

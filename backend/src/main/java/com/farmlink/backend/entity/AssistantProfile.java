@@ -101,4 +101,8 @@ public class AssistantProfile {
     public void setVerifiedByAdmin(boolean verifiedByAdmin) {
         this.verifiedByAdmin = verifiedByAdmin;
     }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }

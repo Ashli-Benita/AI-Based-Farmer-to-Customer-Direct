@@ -169,13 +169,16 @@ export default function AuthPage() {
         {mode === 'login' ? (
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-700">
+              <label htmlFor="login-identifier" className="block text-sm font-semibold text-slate-700">
                 Phone Number or Email
               </label>
               <div className="relative mt-1">
                 <Phone className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <input
+                  id="login-identifier"
+                  name="identifier"
                   type="text"
+                  autoComplete="username"
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
@@ -186,11 +189,16 @@ export default function AuthPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700">Password</label>
+              <label htmlFor="login-password" className="block text-sm font-semibold text-slate-700">
+                Password
+              </label>
               <div className="relative mt-1">
                 <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <input
+                  id="login-password"
+                  name="password"
                   type="password"
+                  autoComplete="current-password"
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
@@ -211,8 +219,12 @@ export default function AuthPage() {
         ) : (
           <form onSubmit={handleRegister} className="mt-6 space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-700">Select Role</label>
+              <label htmlFor="register-role" className="block text-sm font-semibold text-slate-700">
+                Select Role
+              </label>
               <select
+                id="register-role"
+                name="role"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
@@ -226,9 +238,14 @@ export default function AuthPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700">Full Name</label>
+              <label htmlFor="register-full-name" className="block text-sm font-semibold text-slate-700">
+                Full Name
+              </label>
               <input
+                id="register-full-name"
+                name="fullName"
                 type="text"
+                autoComplete="name"
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -239,9 +256,14 @@ export default function AuthPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-semibold text-slate-700">Phone Number</label>
+                <label htmlFor="register-phone" className="block text-sm font-semibold text-slate-700">
+                  Phone Number
+                </label>
                 <input
+                  id="register-phone"
+                  name="phone"
                   type="tel"
+                  autoComplete="tel"
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -251,11 +273,14 @@ export default function AuthPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="register-email" className="block text-sm font-semibold text-slate-700">
                   Email <span className="font-normal text-slate-400">(optional)</span>
                 </label>
                 <input
+                  id="register-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
@@ -268,10 +293,12 @@ export default function AuthPage() {
               <div className="space-y-4 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700">
+                    <label htmlFor="register-village" className="block text-sm font-semibold text-slate-700">
                       {role === 'FARMER' ? 'Village' : 'Assigned Village'}
                     </label>
                     <input
+                      id="register-village"
+                      name="village"
                       type="text"
                       required
                       value={village}
@@ -281,10 +308,12 @@ export default function AuthPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700">
+                    <label htmlFor="register-district" className="block text-sm font-semibold text-slate-700">
                       {role === 'FARMER' ? 'District' : 'Assigned District'}
                     </label>
                     <input
+                      id="register-district"
+                      name="district"
                       type="text"
                       required
                       value={district}
@@ -298,10 +327,12 @@ export default function AuthPage() {
                 {role === 'FARMER' && (
                   <>
                     <div>
-                      <label className="block text-sm font-semibold text-slate-700">
+                      <label htmlFor="register-taluk" className="block text-sm font-semibold text-slate-700">
                         Taluk <span className="font-normal text-slate-400">(optional)</span>
                       </label>
                       <input
+                        id="register-taluk"
+                        name="taluk"
                         type="text"
                         value={taluk}
                         onChange={(e) => setTaluk(e.target.value)}
@@ -310,10 +341,12 @@ export default function AuthPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-slate-700">
+                      <label htmlFor="register-crops" className="block text-sm font-semibold text-slate-700">
                         Primary Crops <span className="font-normal text-slate-400">(optional)</span>
                       </label>
                       <input
+                        id="register-crops"
+                        name="primaryCrops"
                         type="text"
                         value={primaryCrops}
                         onChange={(e) => setPrimaryCrops(e.target.value)}
@@ -323,6 +356,8 @@ export default function AuthPage() {
                     </div>
                     <label className="flex items-center gap-2 text-sm text-slate-700">
                       <input
+                        id="register-smartphone"
+                        name="hasSmartphone"
                         type="checkbox"
                         checked={hasSmartphone}
                         onChange={(e) => setHasSmartphone(e.target.checked)}
@@ -336,9 +371,14 @@ export default function AuthPage() {
             )}
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700">Password</label>
+              <label htmlFor="register-password" className="block text-sm font-semibold text-slate-700">
+                Password
+              </label>
               <input
+                id="register-password"
+                name="password"
                 type="password"
+                autoComplete="new-password"
                 required
                 minLength={6}
                 value={password}

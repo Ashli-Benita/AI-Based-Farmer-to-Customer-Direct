@@ -326,10 +326,12 @@ export default function VoiceAssistantPage() {
 
           {/* Text Input Fallback */}
           <div className="mt-5">
-            <label className="block text-sm font-semibold text-slate-700">
+            <label htmlFor="voice-transcript" className="block text-sm font-semibold text-slate-700">
               Tamil / Tanglish Transcript (Text Fallback)
             </label>
             <textarea
+              id="voice-transcript"
+              name="transcriptText"
               rows={3}
               value={transcript}
               onChange={(e) => setTranscript(e.target.value)}
@@ -420,8 +422,12 @@ export default function VoiceAssistantPage() {
                 parsedSession.actionStatus === 'AWAITING_CONFIRMATION' && (
                   <form onSubmit={handleConfirmSave} className="space-y-3.5">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700">Category</label>
+                      <label htmlFor="voice-confirm-category" className="block text-xs font-semibold text-slate-700">
+                        Category
+                      </label>
                       <select
+                        id="voice-confirm-category"
+                        name="categoryId"
                         required
                         value={confirmForm.categoryId}
                         onChange={(e) =>
@@ -439,10 +445,12 @@ export default function VoiceAssistantPage() {
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label htmlFor="voice-confirm-name-en" className="block text-xs font-semibold text-slate-700">
                           Crop (English)
                         </label>
                         <input
+                          id="voice-confirm-name-en"
+                          name="nameEn"
                           type="text"
                           required
                           value={confirmForm.nameEn}
@@ -453,10 +461,12 @@ export default function VoiceAssistantPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label htmlFor="voice-confirm-name-ta" className="block text-xs font-semibold text-slate-700">
                           Tamil Name (தமிழ்)
                         </label>
                         <input
+                          id="voice-confirm-name-ta"
+                          name="nameTa"
                           type="text"
                           value={confirmForm.nameTa}
                           onChange={(e) =>
@@ -469,10 +479,12 @@ export default function VoiceAssistantPage() {
 
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label htmlFor="voice-confirm-quantity" className="block text-xs font-semibold text-slate-700">
                           Quantity
                         </label>
                         <input
+                          id="voice-confirm-quantity"
+                          name="quantity"
                           type="number"
                           step="0.1"
                           min="0.1"
@@ -485,8 +497,12 @@ export default function VoiceAssistantPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">Unit</label>
+                        <label htmlFor="voice-confirm-unit" className="block text-xs font-semibold text-slate-700">
+                          Unit
+                        </label>
                         <select
+                          id="voice-confirm-unit"
+                          name="unit"
                           value={confirmForm.unit}
                           onChange={(e) => setConfirmForm({ ...confirmForm, unit: e.target.value })}
                           className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
@@ -499,10 +515,12 @@ export default function VoiceAssistantPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700">
+                        <label htmlFor="voice-confirm-price" className="block text-xs font-semibold text-slate-700">
                           Expected Price (₹)
                         </label>
                         <input
+                          id="voice-confirm-price"
+                          name="expectedPricePerUnit"
                           type="number"
                           step="0.5"
                           min="0.5"
