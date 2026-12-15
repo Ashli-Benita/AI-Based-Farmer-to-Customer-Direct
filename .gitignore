@@ -7,7 +7,10 @@ backend/.mvn/
 ml-service/.venv/
 ml-service/venv/
 ml-service/__pycache__/
+ml-service/.pytest_cache/
+.pytest_cache/
 **/__pycache__/
+*.pyc
 
 # Environment & Secrets
 .env
