@@ -1,0 +1,65 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: farmlink-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: farmlink_db
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-farmlink_local_pass}
+    ports:
+      - "3307:3306"
+    volumes:
+      - farmlink_mysql_data:/var/lib/mysql
+      - ./database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/02_seed_categories.sql:/docker-entrypoint-initdb.d/02_seed_categories.sql:ro
+      - ./database/03_seed_market_data.sql:/docker-entrypoint-initdb.d/03_seed_market_data.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ml-service:
+    build:
+      context: ./ml-service
+    container_name: farmlink-ml-service
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+
+  backend:
+    build:
+      context: ./backend
+    container_name: farmlink-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ml-service:
+        condition: service_started
+    environment:
+      PORT: 8080
+      DB_URL: jdbc:mysql://mysql:3306/farmlink_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata&characterEncoding=UTF-8
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-farmlink_local_pass}
+      ML_SERVICE_URL: http://ml-service:8000
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+      JWT_SECRET: ${JWT_SECRET:-change-this-jwt-secret-key-before-cloud-deployment-2026}
+      SHOW_SQL: "false"
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8080/api
+    container_name: farmlink-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  farmlink_mysql_data:
