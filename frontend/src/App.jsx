@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import FloatingVoiceGuide from './components/FloatingVoiceGuide';
 import Footer from './components/Footer';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -8,6 +9,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import AssistantDashboardPage from './pages/AssistantDashboardPage';
 import AuthPage from './pages/AuthPage';
+import EasyFarmerSellPage from './pages/EasyFarmerSellPage';
 import FarmerDashboardPage from './pages/FarmerDashboardPage';
 import HomePage from './pages/HomePage';
 import MarketplacePage from './pages/MarketplacePage';
@@ -68,6 +70,7 @@ export default function App() {
                   />
 
                   {/* Live Application Modules */}
+                  <Route path="/easy-sell" element={<EasyFarmerSellPage />} />
                   <Route path="/marketplace" element={<MarketplacePage />} />
                   <Route path="/products/:id" element={<ProductDetailsPage />} />
                   <Route path="/voice-assistant" element={<VoiceAssistantPage />} />
@@ -89,6 +92,8 @@ export default function App() {
               </main>
 
               <Footer />
+              <div className="h-16" aria-hidden="true" />
+              <FloatingVoiceGuide />
             </div>
           </BrowserRouter>
         </CartProvider>

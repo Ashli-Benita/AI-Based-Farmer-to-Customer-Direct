@@ -5,7 +5,6 @@ import {
   BrainCircuit,
   CheckCircle2,
   Edit3,
-  ExternalLink,
   Mic,
   PackageCheck,
   Plus,
@@ -13,17 +12,12 @@ import {
   Sprout,
   Trash2,
 } from 'lucide-react';
+import SimpleNumberStepper from '../components/SimpleNumberStepper';
+import SpeakButton from '../components/SpeakButton';
 import StatusBadge from '../components/StatusBadge';
+import VisualCropPicker from '../components/VisualCropPicker';
 import { useAuth } from '../context/authStore';
-import { categoryApi, dashboardApi, marketApi, productApi } from '../services/api';
-
-const QUICK_CROPS = [
-  { nameEn: 'Country Tomato', nameTa: 'நாட்டுத் தக்காளி', variety: 'Nattu Thakkali', unit: 'kg' },
-  { nameEn: 'Small Onion', nameTa: 'சின்ன வெங்காயம்', variety: 'CO-4 Shallot', unit: 'kg' },
-  { nameEn: 'Ponni Raw Rice', nameTa: 'பொன்னி பச்சரிசி', variety: 'White Ponni', unit: 'kg' },
-  { nameEn: 'Poovan Banana', nameTa: 'பூவன் வாழைப்பழம்', variety: 'Erode Poovan', unit: 'kg' },
-  { nameEn: 'Turmeric', nameTa: 'மஞ்சள்', variety: 'Erode Local', unit: 'kg' },
-];
+import { categoryApi, dashboardApi, marketApi, orderApi, productApi } from '../services/api';
 
 const AVAILABILITY_OPTIONS = [
   { value: 'AVAILABLE', label: 'Available (விற்பனைக்கு உள்ளது)' },
@@ -44,6 +38,7 @@ export default function FarmerDashboardPage() {
   const [summary, setSummary] = useState(null);
   const [categories, setCategories] = useState([]);
   const [listings, setListings] = useState([]);
+  const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [priceHint, setPriceHint] = useState('');
@@ -99,15 +94,20 @@ export default function FarmerDashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const [sumData, catData, myProducts] = await Promise.all([
+      const [sumData, catData, myProducts, farmerOrders] = await Promise.all([
         dashboardApi.getFarmerSummary(),
         categoryApi.list(),
         productApi.listMyProducts(),
+        orderApi.listFarmer().catch(() => []),
       ]);
       setSummary(sumData);
       const catList = Array.isArray(catData) ? catData : [];
       setCategories(catList);
       setListings(Array.isArray(myProducts) ? myProducts : []);
+      const pending = Array.isArray(farmerOrders)
+        ? farmerOrders.filter((o) => o.orderStatus === 'PENDING').length
+        : 0;
+      setPendingOrdersCount(pending);
       setForm((prev) => ({
         ...prev,
         categoryId: prev.categoryId || (catList[0]?.id ? String(catList[0].id) : ''),
@@ -139,16 +139,6 @@ export default function FarmerDashboardPage() {
       locationDistrict: user?.profile?.district || '',
       availabilityStatus: 'AVAILABLE',
     });
-  };
-
-  const applyQuickCrop = (crop) => {
-    setForm((prev) => ({
-      ...prev,
-      nameEn: crop.nameEn,
-      nameTa: crop.nameTa,
-      variety: crop.variety,
-      unit: crop.unit,
-    }));
   };
 
   const handleEditClick = (item) => {
@@ -254,6 +244,19 @@ export default function FarmerDashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <SpeakButton
+              size="lg"
+              text={`வணக்கம் ${user?.fullName}. உங்களிடம் ${summary?.metrics?.myActiveListings ?? 0} விளைபொருட்கள் விற்பனைக்கு உள்ளன. ${pendingOrdersCount} புதிய ஆர்டர்கள் உள்ளன.`}
+              label="தமிழில் கேளுங்கள்"
+              className="border-white/30 bg-white text-emerald-900 hover:bg-emerald-50"
+            />
+            <Link
+              to="/easy-sell"
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-amber-300"
+            >
+              <Sprout className="h-4 w-4" aria-hidden="true" />
+              <span>Easy 3-Step Sell</span>
+            </Link>
             <Link
               to="/voice-assistant"
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-50"
@@ -266,17 +269,48 @@ export default function FarmerDashboardPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-emerald-900/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900/60"
             >
               <PackageCheck className="h-4 w-4" aria-hidden="true" />
-              <span>Incoming Orders</span>
-            </Link>
-            <Link
-              to="/marketplace"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-emerald-900/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900/60"
-            >
-              <span>Marketplace</span>
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              <span>Orders ({pendingOrdersCount})</span>
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* Big Farmer-Friendly Action Tiles */}
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Link
+          to="/easy-sell"
+          className="flex flex-col items-center justify-center rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 p-4 text-center transition hover:border-emerald-500 hover:bg-emerald-50"
+        >
+          <span className="text-2xl" role="img" aria-hidden="true">🥬</span>
+          <span className="mt-1.5 text-sm font-extrabold text-emerald-950">படத்தைத் தொட்டு விற்க</span>
+          <span className="text-[11px] font-medium text-emerald-800">Easy 3-Step Picture Sell</span>
+        </Link>
+        <Link
+          to="/voice-assistant"
+          className="flex flex-col items-center justify-center rounded-2xl border-2 border-emerald-200 bg-white p-4 text-center transition hover:border-emerald-500 hover:bg-emerald-50/40"
+        >
+          <span className="text-2xl" role="img" aria-hidden="true">🎤</span>
+          <span className="mt-1.5 text-sm font-extrabold text-slate-900">குரலில் சொல்லி விற்க</span>
+          <span className="text-[11px] font-medium text-slate-600">Tamil Voice Assistant</span>
+        </Link>
+        <Link
+          to="/orders"
+          className="flex flex-col items-center justify-center rounded-2xl border-2 border-emerald-200 bg-white p-4 text-center transition hover:border-emerald-500 hover:bg-emerald-50/40"
+        >
+          <span className="text-2xl" role="img" aria-hidden="true">📦</span>
+          <span className="mt-1.5 text-sm font-extrabold text-slate-900">
+            வந்த ஆர்டர்கள் ({pendingOrdersCount})
+          </span>
+          <span className="text-[11px] font-medium text-slate-600">Incoming Direct Orders</span>
+        </Link>
+        <Link
+          to="/price-recommendation"
+          className="flex flex-col items-center justify-center rounded-2xl border-2 border-emerald-200 bg-white p-4 text-center transition hover:border-emerald-500 hover:bg-emerald-50/40"
+        >
+          <span className="text-2xl" role="img" aria-hidden="true">🤖</span>
+          <span className="mt-1.5 text-sm font-extrabold text-slate-900">AI சந்தை விலை</span>
+          <span className="text-[11px] font-medium text-slate-600">Check Fair Market Price</span>
+        </Link>
       </div>
 
       {/* Live Metrics */}
@@ -336,19 +370,23 @@ export default function FarmerDashboardPage() {
           </div>
 
           <p className="mt-1 text-xs text-slate-500">
-            Quick-tap a common crop to auto-fill English &amp; Tamil names with minimal typing:
+            பயிர் படத்தைத் தொட்டால் பெயர் மற்றும் பிரிவு தானாக நிரப்பப்படும் (Zero typing needed):
           </p>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {QUICK_CROPS.map((crop) => (
-              <button
-                key={crop.nameEn}
-                type="button"
-                onClick={() => applyQuickCrop(crop)}
-                className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
-              >
-                {crop.nameTa} ({crop.nameEn})
-              </button>
-            ))}
+          <div className="mt-3">
+            <VisualCropPicker
+              selectedNameEn={form.nameEn}
+              categories={categories}
+              onSelectCrop={(crop) =>
+                setForm((prev) => ({
+                  ...prev,
+                  categoryId: crop.categoryId || prev.categoryId,
+                  nameEn: crop.nameEn,
+                  nameTa: crop.nameTa,
+                  variety: crop.variety,
+                  unit: crop.unit || 'kg',
+                }))
+              }
+            />
           </div>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
@@ -419,58 +457,50 @@ export default function FarmerDashboardPage() {
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label htmlFor="farmer-quantity" className="block text-sm font-semibold text-slate-700">
-                  Quantity
-                </label>
-                <input
-                  id="farmer-quantity"
-                  name="quantity"
-                  type="number"
-                  step="0.01"
-                  min="0.1"
-                  required
-                  value={form.quantity}
-                  onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                  placeholder="50"
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label htmlFor="farmer-unit" className="block text-sm font-semibold text-slate-700">
-                  Unit
-                </label>
-                <select
-                  id="farmer-unit"
-                  name="unit"
-                  value={form.unit}
-                  onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
-                >
-                  {UNITS.map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="farmer-price" className="block text-sm font-semibold text-slate-700">
-                  Price (₹ / unit)
-                </label>
-                <input
+            <div className="grid gap-3">
+              <SimpleNumberStepper
+                id="farmer-quantity"
+                name="quantity"
+                label={`அளவு / Quantity (${form.unit})`}
+                value={form.quantity}
+                onChange={(val) => setForm({ ...form, quantity: val })}
+                step={5}
+                min={0.1}
+                presets={[10, 25, 50, 100]}
+                unitLabel={form.unit}
+              />
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <SimpleNumberStepper
                   id="farmer-price"
                   name="expectedPricePerUnit"
-                  type="number"
-                  step="0.01"
-                  min="0.5"
-                  required
+                  label={`விலை / Price (₹ per ${form.unit})`}
                   value={form.expectedPricePerUnit}
-                  onChange={(e) => setForm({ ...form, expectedPricePerUnit: e.target.value })}
-                  placeholder="28"
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                  onChange={(val) => setForm({ ...form, expectedPricePerUnit: val })}
+                  step={2}
+                  min={0.5}
+                  presets={[20, 30, 40, 60]}
+                  prefix="₹"
                 />
+
+                <div>
+                  <label htmlFor="farmer-unit" className="block text-sm font-semibold text-slate-700">
+                    Unit (அளவீடு)
+                  </label>
+                  <select
+                    id="farmer-unit"
+                    name="unit"
+                    value={form.unit}
+                    onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                    className="mt-1.5 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold focus:border-emerald-600 focus:outline-none"
+                  >
+                    {UNITS.map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -607,23 +637,29 @@ export default function FarmerDashboardPage() {
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                    <div className="flex items-center gap-2">
-                      <label htmlFor={`status-${item.id}`} className="text-xs font-semibold text-slate-600">
-                        Status:
-                      </label>
-                      <select
-                        id={`status-${item.id}`}
-                        name={`status-${item.id}`}
-                        value={item.availabilityStatus}
-                        onChange={(e) => handleStatusChange(item.id, e.target.value)}
-                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800"
-                      >
-                        {AVAILABILITY_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.value}
-                          </option>
-                        ))}
-                      </select>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[
+                        { status: 'AVAILABLE', label: '🟢 உள்ளது', activeCls: 'bg-emerald-700 text-white border-emerald-700' },
+                        { status: 'LOW_STOCK', label: '🟡 குறைவு', activeCls: 'bg-amber-600 text-white border-amber-600' },
+                        { status: 'SOLD_OUT', label: '🔴 முடிந்தது', activeCls: 'bg-rose-700 text-white border-rose-700' },
+                      ].map((pill) => (
+                        <button
+                          key={pill.status}
+                          type="button"
+                          onClick={() => handleStatusChange(item.id, pill.status)}
+                          className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                            item.availabilityStatus === pill.status
+                              ? pill.activeCls
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {pill.label}
+                        </button>
+                      ))}
+                      <SpeakButton
+                        text={`${item.nameTa || item.nameEn}, ${item.quantity} ${item.unit}, ஒரு ${item.unit} விலை ${item.expectedPricePerUnit} ரூபாய்.`}
+                        label="கேள்"
+                      />
                     </div>
 
                     <div className="flex items-center gap-2">

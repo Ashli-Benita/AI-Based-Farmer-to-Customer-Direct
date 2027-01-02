@@ -67,6 +67,7 @@ export default function Navbar() {
 
   const navItems = [
     { to: '/', label: t('navHome') },
+    { to: '/easy-sell', label: lang === 'en' ? 'Easy Sell' : 'எளிதாக விற்க' },
     { to: '/marketplace', label: t('navMarketplace') },
     { to: '/assistant', label: t('navAssistant') },
     { to: '/price-recommendation', label: t('navPrices') },
@@ -74,7 +75,7 @@ export default function Navbar() {
   ];
 
   const linkClass = ({ isActive }) =>
-    `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    `whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
       isActive
         ? 'bg-emerald-50 text-emerald-800 font-semibold'
         : 'text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-800'
@@ -111,10 +112,10 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2.5 lg:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <Link
             to="/voice-assistant"
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800"
           >
             <Mic className="h-4 w-4" aria-hidden="true" />
             <span>{t('navVoice')}</span>

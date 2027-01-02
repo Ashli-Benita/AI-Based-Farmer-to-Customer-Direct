@@ -15,6 +15,7 @@ const translations = {
     heroTitle: 'Direct Farm-to-Buyer Connections, Powered by Tamil Voice & Transparent Prices',
     heroDesc:
       'FarmLink empowers farmers to list produce using Tamil voice commands or a village digital assistant, understand fair market prices with AI, and view transparent supply chain price observations—while respecting essential transport, storage, and distribution partners.',
+    ctaEasySell: 'Easy Picture Sell (எளிதாக விற்க)',
     ctaVoice: 'Try Tamil Voice Assistant',
     ctaMarketplace: 'Explore Marketplace',
     innovationsTitle: 'Four Core Innovations',
@@ -43,6 +44,7 @@ const translations = {
     heroTitle: 'தமிழ் குரல் மற்றும் வெளிப்படையான விலையுடன் நேரடி விவசாய சந்தை',
     heroDesc:
       'விவசாயிகள் தமிழ் குரல் கட்டளைகள் அல்லது கிராம டிஜிட்டல் உதவியாளர் மூலம் விளைபொருட்களைப் பட்டியலிடவும், AI உதவியுடன் சந்தை விலையை அறியவும், வெளிப்படையான விநியோகச் சங்கிலி விலைகளைப் பார்க்கவும் FarmLink உதவுகிறது.',
+    ctaEasySell: 'படத்தைத் தொட்டு எளிதாக விற்க',
     ctaVoice: 'தமிழ் குரல் உதவியாளர்',
     ctaMarketplace: 'சந்தையைப் பார்க்க',
     innovationsTitle: 'நான்கு முக்கிய புதுமைகள்',

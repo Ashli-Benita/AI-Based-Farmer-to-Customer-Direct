@@ -1,20 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
   Filter,
   MapPin,
+  Mic,
+  MicOff,
   Search,
   ShoppingBag,
   ShoppingCart,
   Sprout,
   UserCheck,
 } from 'lucide-react';
+import SpeakButton from '../components/SpeakButton';
 import StatusBadge from '../components/StatusBadge';
 import { useAuth } from '../context/authStore';
 import { useCart } from '../context/cartStore';
+import { VISUAL_CROPS } from '../data/visualCrops';
 import { categoryApi, productApi } from '../services/api';
+import { createSpeechProvider, speakTamil } from '../services/speechService';
+
+const CATEGORY_EMOJI = {
+  Vegetables: '🍅',
+  Fruits: '🍌',
+  'Grains & Millets': '🌾',
+  'Pulses & Legumes': '🥜',
+  'Spices & Herbs': '🌶️',
+};
+
+function findCropEmoji(nameEn = '') {
+  const lower = nameEn.toLowerCase();
+  const match = VISUAL_CROPS.find(
+    (c) => lower.includes(c.nameEn.toLowerCase()) || lower.includes(c.id)
+  );
+  return match?.emoji || '🌱';
+}
 
 const LISTING_SOURCE_LABELS = {
   FARMER_WEB: 'Farmer Direct',
@@ -29,11 +50,15 @@ export default function MarketplacePage() {
   const { user } = useAuth();
   const { addItem } = useCart();
   const navigate = useNavigate();
+  const speechProvider = useMemo(() => createSpeechProvider(), []);
+  const micSupported = speechProvider.isSupported();
+
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [district, setDistrict] = useState('');
   const [search, setSearch] = useState('');
+  const [listening, setListening] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -78,6 +103,34 @@ export default function MarketplacePage() {
     loadProducts({ categoryId: '', district: '', search: '' });
   };
 
+  const handleCategoryTap = (catId, labelTa) => {
+    setSelectedCategory(catId);
+    if (labelTa) {
+      speakTamil(labelTa, { lang: 'ta-IN' });
+    }
+    loadProducts({ categoryId: catId, district, search });
+  };
+
+  const handleVoiceSearch = () => {
+    if (listening) {
+      speechProvider.stopListening();
+      setListening(false);
+      return;
+    }
+    const started = speechProvider.startListening({
+      lang: 'ta-IN',
+      onResult: (text, isFinal) => {
+        setSearch(text);
+        if (isFinal) {
+          loadProducts({ categoryId: selectedCategory, district, search: text });
+        }
+      },
+      onError: () => setListening(false),
+      onEnd: () => setListening(false),
+    });
+    if (started) setListening(true);
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -113,23 +166,74 @@ export default function MarketplacePage() {
         ) : null}
       </div>
 
+      {/* 1-Tap Visual Picture Category Strip (Zero Typing) */}
+      <div className="mt-6 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => handleCategoryTap('', 'அனைத்து பொருட்கள்')}
+          className={`inline-flex items-center gap-2 rounded-2xl border-2 px-4 py-2.5 text-sm font-bold transition ${
+            selectedCategory === ''
+              ? 'border-emerald-700 bg-emerald-700 text-white shadow-sm'
+              : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-300'
+          }`}
+        >
+          <span role="img" aria-hidden="true">🛒</span>
+          <span>அனைத்தும் (All)</span>
+        </button>
+        {categories.map((cat) => {
+          const active = String(selectedCategory) === String(cat.id);
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => handleCategoryTap(String(cat.id), cat.nameTa)}
+              className={`inline-flex items-center gap-2 rounded-2xl border-2 px-4 py-2.5 text-sm font-bold transition ${
+                active
+                  ? 'border-emerald-700 bg-emerald-700 text-white shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-300'
+              }`}
+            >
+              <span role="img" aria-hidden="true">{CATEGORY_EMOJI[cat.nameEn] || '🌱'}</span>
+              <span>{cat.nameTa}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Filter Bar */}
       <form
         onSubmit={handleFilterSubmit}
-        className="mt-6 grid gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4 sm:grid-cols-12"
+        className="mt-4 grid gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4 sm:grid-cols-12"
       >
-        <div className="relative sm:col-span-5">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
-          <input
-            id="market-search"
-            name="search"
-            aria-label="Search crops in English or Tamil"
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search crop in English or தமிழ் (e.g. Tomato, தக்காளி)"
-            className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-emerald-600 focus:outline-none"
-          />
+        <div className="relative flex gap-2 sm:col-span-5">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+            <input
+              id="market-search"
+              name="search"
+              aria-label="Search crops in English or Tamil"
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search crop in English or தமிழ் (e.g. Tomato, தக்காளி)"
+              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-emerald-600 focus:outline-none"
+            />
+          </div>
+          {micSupported && (
+            <button
+              type="button"
+              onClick={handleVoiceSearch}
+              title="Search by speaking in Tamil"
+              aria-label="Search by Tamil voice"
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
+                listening
+                  ? 'animate-pulse border-rose-500 bg-rose-600 text-white'
+                  : 'border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50'
+              }`}
+            >
+              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
+          )}
         </div>
 
         <div className="sm:col-span-3">
@@ -236,12 +340,27 @@ export default function MarketplacePage() {
                   <StatusBadge status={item.availabilityStatus} />
                 </div>
 
-                <h2 className="mt-3 text-lg font-extrabold text-slate-900">{item.nameEn}</h2>
-                {item.nameTa && (
-                  <p className="text-sm font-semibold text-emerald-700">{item.nameTa}</p>
-                )}
+                <div className="mt-3 flex items-center gap-3">
+                  <span
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-2xl"
+                    role="img"
+                    aria-hidden="true"
+                  >
+                    {findCropEmoji(item.nameEn)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-lg font-extrabold text-slate-900">{item.nameEn}</h2>
+                    {item.nameTa && (
+                      <p className="text-sm font-bold text-emerald-700">{item.nameTa}</p>
+                    )}
+                  </div>
+                  <SpeakButton
+                    text={`${item.nameTa || item.nameEn}, ஒரு ${item.unit} விலை ${item.expectedPricePerUnit} ரூபாய், ${item.quantity} ${item.unit} உள்ளது.`}
+                    label="கேள்"
+                  />
+                </div>
                 {item.variety && (
-                  <p className="mt-1 text-xs text-slate-500">Variety: {item.variety}</p>
+                  <p className="mt-1.5 text-xs text-slate-500">Variety: {item.variety}</p>
                 )}
 
                 <div className="mt-4 flex items-baseline justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">

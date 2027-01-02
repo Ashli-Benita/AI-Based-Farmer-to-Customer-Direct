@@ -8,6 +8,7 @@ import {
   Mic,
   ShieldCheck,
   ShoppingBag,
+  Sprout,
   Users,
   Volume2,
 } from 'lucide-react';
@@ -92,6 +93,14 @@ export default function HomePage() {
 
             {/* Primary Farmer-Friendly Action Buttons */}
             <div className="mt-8 flex flex-wrap gap-3.5">
+              <Link
+                to="/easy-sell"
+                className="inline-flex items-center gap-2.5 rounded-xl bg-amber-400 px-6 py-3.5 text-base font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-300"
+              >
+                <Sprout className="h-5 w-5" aria-hidden="true" />
+                <span>{t('ctaEasySell')}</span>
+              </Link>
+
               <Link
                 to="/voice-assistant"
                 className="inline-flex items-center gap-2.5 rounded-xl bg-emerald-700 px-6 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-emerald-800"
