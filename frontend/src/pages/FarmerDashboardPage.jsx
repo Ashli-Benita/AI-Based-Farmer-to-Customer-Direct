@@ -74,12 +74,13 @@ export default function FarmerDashboardPage() {
         district: form.locationDistrict,
       });
       if (rec?.recommendedModal) {
+        const modal = Number(rec.recommendedModal).toFixed(2);
         setForm((prev) => ({
           ...prev,
-          expectedPricePerUnit: String(rec.recommendedModal),
+          expectedPricePerUnit: modal,
         }));
         setPriceHint(
-          `Suggested ₹${rec.recommendedMin}–₹${rec.recommendedMax}/${rec.unit} (Modal ₹${rec.recommendedModal}, ${rec.methodUsed}, Source: ${rec.sourceName})`
+          `Suggested ₹${Number(rec.recommendedMin).toFixed(2)}–₹${Number(rec.recommendedMax).toFixed(2)}/${rec.unit} (Modal ₹${modal}, ${rec.methodUsed}, Source: ${rec.sourceName})`
         );
       } else {
         setPriceHint('No historical market benchmark found for this crop.');

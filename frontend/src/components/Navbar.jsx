@@ -98,7 +98,7 @@ export default function Navbar() {
             <span className="block text-lg font-extrabold tracking-tight text-emerald-900">
               FarmLink
             </span>
-            <span className="block text-[11px] font-medium text-emerald-700">
+            <span className="block whitespace-nowrap text-[11px] font-medium text-emerald-700">
               {t('brandSubtitle')}
             </span>
           </div>
@@ -221,7 +221,7 @@ export default function Navbar() {
           ) : (
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
             >
               <UserCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
               <span>{t('navLogin')}</span>

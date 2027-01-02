@@ -76,7 +76,7 @@ export default function HomePage() {
     <div className="bg-white">
       {/* 1. Hero Section */}
       <section className="border-b border-emerald-100 bg-gradient-to-b from-emerald-50/80 via-white to-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-16">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-11">
           <div className="lg:col-span-7">
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-100/70 px-3.5 py-1 text-xs font-semibold text-emerald-900">
               <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />

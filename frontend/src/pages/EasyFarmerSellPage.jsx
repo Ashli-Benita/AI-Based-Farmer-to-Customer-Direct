@@ -108,11 +108,11 @@ export default function EasyFarmerSellPage() {
         district: user?.profile?.district || '',
       });
       if (rec?.recommendedModal) {
-        const modal = String(rec.recommendedModal);
+        const modal = Number(rec.recommendedModal).toFixed(2);
         setDraft((prev) => ({ ...prev, expectedPricePerUnit: modal }));
         const msg = `${draft.nameTa} பரிந்துரைக்கப்பட்ட சந்தை விலை ${modal} ரூபாய்`;
         setAiHint(
-          `AI பரிந்துரை: ₹${rec.recommendedMin} – ₹${rec.recommendedMax} / ${rec.unit} (ஆதாரம்: ${rec.sourceName})`
+          `AI பரிந்துரை: ₹${Number(rec.recommendedMin).toFixed(2)} – ₹${Number(rec.recommendedMax).toFixed(2)} / ${rec.unit} (ஆதாரம்: ${rec.sourceName})`
         );
         speakTamil(msg, { lang: 'ta-IN' });
       } else {
